@@ -87,7 +87,7 @@
 ```text
 .
 ├── Makefile                  # build、install、doctor、handoff 等入口（run `make help`）
-├── skills-lock.json          # 原生 skills CLI 產生：49 個外部 skills 的完整 commit SHA 與內容雜湊
+├── skills-lock.json          # 原生 skills CLI 產生：63 個外部 skills 的完整 commit SHA 與內容雜湊
 ├── local.example.yaml        # 個人值的通用預設；複製成 local.yaml 後填入自己的值
 ├── platforms/                # claude.yaml、codex.yaml：平台描述
 ├── src/
@@ -115,7 +115,7 @@
 
 ## 🧰 技能庫清單 (Skills)
 
-本環境收錄 **56 個技能**：49 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，6 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。先列原有 31 個技能，再列新增的 25 個 Addy 工程技能；外部下載內容只留在本機，不隨本 repo 分發：
+本環境收錄 **70 個技能**：63 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，6 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。先列原有 31 個技能、25 個 Addy 工程技能，再列此次新增的 14 個 Matt 技能；外部下載內容只留在本機，不隨本 repo 分發：
 
 | 技能名稱 | 來源 | 技能簡述 |
 | :------- | :--- | :------- |
@@ -180,6 +180,25 @@ Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0
 | **spec-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/spec-driven-development) | 在實作前整理目標、範圍、能力與驗收規格。 |
 | **test-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/test-driven-development) | 以 red-green-refactor 驗證邏輯、缺陷修正與行為變更。 |
 | **using-agent-skills** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/using-agent-skills) | 探索適用技能並協調工作流程。 |
+
+此次選定 Matt 的 12 個技能，其中 `handoff` 已在前表，另外新增 11 個；再補齊 `grilling`、`domain-modeling`、`codebase-design` 三個支援技能，共新增 **14 項**。新增項目固定於 `mattpocock/skills` 的 `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d`。`handoff` 的完整兩檔案目錄與該版本相同，因此保留原有 `5beb35b040e3de97e54fa9e386d7e42d15c295c2` pin 與 Codex 全域例外。
+
+| 技能名稱 | 來源 | 技能簡述 |
+| :------- | :--- | :------- |
+| **writing-for-agents** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/writing-for-agents/SKILL.md) | 為技能、AGENTS.md／CLAUDE.md 等代理文件整理觸發條件、步驟與參考層次。 |
+| **retro** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/retro/SKILL.md) | 回顧編碼工作階段，提出導航、檢查、規則與工具使用的改善建議。 |
+| **prototype** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/prototype/SKILL.md) | 用可丟棄的邏輯展示或 UI 變體，回答狀態模型與介面設計問題。 |
+| **improve-codebase-architecture** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/improve-codebase-architecture/SKILL.md) | 找出可用較小介面封裝更多行為的模組，產生 HTML 報告，再深入討論選定方向。 |
+| **grill-with-docs** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/grill-with-docs/SKILL.md) | 結合設計訪談與領域建模，同步釐清詞彙與值得記錄的架構決策。 |
+| **research** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/research/SKILL.md) | 以官方文件、原始碼等第一手來源調查問題，將帶出處的發現寫成研究文件。 |
+| **pr** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/pr/SKILL.md) | 撰寫以變更圖示、前後證據與合併風險組成的 PR 說明。 |
+| **teach** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/teach/SKILL.md) | 在教學工作區建立互動課程、參考資料與學習紀錄。 |
+| **to-questionnaire** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/to-questionnaire/SKILL.md) | 把使用者無法獨自回答的決策，整理成供他人填寫的問卷。 |
+| **wait-what** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/wait-what/SKILL.md) | 補足脈絡，依專案詞彙重新說明上一則未被理解的訊息。 |
+| **wizard** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/wizard/SKILL.md) | 為必須由人完成的操作產生逐步互動 Bash 指引，交由使用者執行。 |
+| **grilling** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/grilling/SKILL.md) | 支援技能：把設計決策組成相依樹，分輪訪談並區分可查證事實與使用者決定。 |
+| **domain-modeling** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/domain-modeling/SKILL.md) | 支援技能：釐清領域術語與具體案例，維護 glossary 與必要的 ADR。 |
+| **codebase-design** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/codebase-design/SKILL.md) | 支援技能：提供 deep module、interface、seam 等架構設計詞彙與可測試性原則。 |
 
 `analyze`、`compare`、`diverge`、`plan`、`synthesize` 從本地副本改為 `omni-skills` 的歷史 commit：選用與原有完整技能目錄逐位元組相同的版本，保留既有內容與 metadata，並非升級到該 repo 的最新版。`qmd`、`treemd`、`cx` 則採用經確認的上游技能版本。剩下六個本地技能為 `anydoc`、`clawhub`、`codegraph`、`gitea`、`in-depth-research`、`yumi-persona`；其中 `in-depth-research` 保留 AnySearch／`synthesize` 的本地路由調整。
 
@@ -246,6 +265,14 @@ Claude Code 與 Codex 都改用原生 CLI 安裝全部 25 個 Addy skills，固�
 
 這項缺檔回查需要網路；網路不可用時應回報缺少的參考，不把它當成已讀取。技能本體保持上游原樣與 lock hash，不額外修改 payload 或依賴另一套 downloader；重建依據仍是原生 lock。QMD 前述指向 repo 外 `README.md` 的連結也有同樣的安裝範圍限制。
 
+#### Matt 技能的搭配與執行範圍
+
+這次只納入選定項目與必要支援，不安裝整套 Matt 工作流。`grill-with-docs` 搭配 `grilling` 與 `domain-modeling`；`improve-codebase-architecture` 使用 `codebase-design`、`grilling`、`domain-modeling`；`retro` 使用 `writing-for-agents`。跨技能指引依目前安裝的同名技能處理，完整來源與版本由原生 lock 還原，下載內容不進版控，也不另設 downloader。
+
+安裝不會執行技能、專案 setup 或新增 issue tracker 設定。使用技能時仍遵守 Yumi 的授權與審查路由：對外發布 issue／PR、合併、啟動其他模型 CLI，或涉及憑證等操作，須依既有規則取得明確確認；`pr` 負責說明內容，不代表可直接送出或合併。變更審查仍使用 `ponytail-review`，必要的獨立審查依規則交給 `gate`。
+
+`teach` 可在授權的教學工作區保留課程、參考資料與學習紀錄。上游的 `NOTES.md` 偏好記錄指示不能建立第二套持久記憶：使用者偏好與跨任務記憶仍只使用 Hindsight，不能改存成教學目錄中的私人偏好檔。技能 payload 保留上游原樣，這項整合邊界由 Yumi 規則維持。
+
 ### 4. 設定檔交接
 
 設定檔含有機器與帳號的本機狀態，本 repo 不覆蓋它們：
@@ -283,7 +310,7 @@ make skills-install
 npx skills add https://github.com/vercel-labs/skills --skill find-skills
 ```
 
-這是「來源 URL ＋ `--skill`」的用法範例，並未把 `find-skills` 加入上述 56 個技能。要納入本專案的可重建清單，仍需改用固定的 CLI 版本與審查過的完整來源 SHA，檢查產生的 lock，再套用全域安裝。
+這是「來源 URL ＋ `--skill`」的用法範例，並未把 `find-skills` 加入上述 70 個技能。要納入本專案的可重建清單，仍需改用固定的 CLI 版本與審查過的完整來源 SHA，檢查產生的 lock，再套用全域安裝。
 
 ---
 
