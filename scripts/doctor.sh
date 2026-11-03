@@ -1,25 +1,20 @@
 #!/usr/bin/env bash
 # Read-only health check of the repo and of what is installed.
 #
-#   doctor.sh [--probe]
+#   doctor.sh
 #
 # Prints ok / warn / FAIL lines and exits 1 if anything FAILs. Warnings never
 # change the exit code. It writes nothing under the repo or the install homes
 # (scratch files live in a temporary directory).
 #
-#   --probe   also ask Codex, with a throw-away CODEX_HOME, whether it still
-#             discovers a symlinked skill. No login or model call is needed.
-#
-# Environment: CLAUDE_HOME, CODEX_HOME, YUMI_DIST, YUMI_EPHEMERAL_GLOB,
-# YUMI_SUBMODULE_STATUS_FILE (read instead of running git submodule status).
+# Environment: CLAUDE_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR, YUMI_DIST,
+# YUMI_SKILLS_ROOT (skill-state fixtures only; defaults to this repository).
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-probe=0
 for arg in "$@"; do
   case $arg in
-    --probe) probe=1 ;;
     -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown option: $arg" ;;
   esac
@@ -29,7 +24,6 @@ root=$(repo_root)
 dist=${YUMI_DIST:-$root/dist}
 chome=$(claude_home)
 xhome=$(codex_home)
-ephemeral_glob=${YUMI_EPHEMERAL_GLOB:-*/orca/workspaces/*}
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 fails=0 warns=0
@@ -38,7 +32,7 @@ warn() { printf 'warn  %s\n' "$*"; warns=$((warns + 1)); }
 fail() { printf 'FAIL  %s\n' "$*"; fails=$((fails + 1)); }
 
 # --- tools
-for c in gomplate git python3; do
+for c in gomplate git python3 node npx; do
   if command -v "$c" >/dev/null 2>&1; then ok "tool: $c"; else fail "tool missing: $c"; fi
 done
 if command -v shellcheck >/dev/null 2>&1; then ok "tool: shellcheck"; else warn "tool missing: shellcheck (only needed for development)"; fi
@@ -83,73 +77,27 @@ if [ -d "$fresh" ]; then
   done
 fi
 
-# --- skills
-check_link() { # check_link <name> <expected-source> <home-label> <home>
-  local link=$4/skills/$1
-  if [ ! -e "$link" ] && [ ! -L "$link" ]; then fail "skill $1 ($3): not installed"
-  elif [ ! -L "$link" ]; then fail "skill $1 ($3): $link is a real directory, not a link (run: make install)"
-  elif [ ! -e "$link" ]; then fail "skill $1 ($3): dangling link to $(readlink "$link")"
-  elif [ "$(readlink "$link")" != "$2" ]; then fail "skill $1 ($3): points to $(readlink "$link"), expected $2"
-  else
-    # shellcheck disable=SC2254
-    case $(readlink "$link") in $ephemeral_glob) fail "skill $1 ($3): link target is under a temporary worktree" ;; *) ok "skill $1 ($3): linked" ;; esac
-  fi
-}
-rows=$(skill_rows) || { fail "skills.yaml cannot be read"; rows=""; }
-check_dircopy() { # check_dircopy <name> <source-dir> <home-label> <home>
-  local dst=$4/skills/$1
-  if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then fail "skill $1 ($3): not installed"
-  elif [ -L "$dst" ]; then fail "skill $1 ($3): is a link, expected a copied directory (run: make install)"
-  elif diff -rq "$2" "$dst" >/dev/null 2>&1; then ok "skill $1 ($3): copy matches the source"
-  else fail "skill $1 ($3): copy differs from the source (run: make install)"; fi
-}
-while IFS=$YUMI_FS read -r name kind a b platforms codexmode; do
-  [ -n "$name" ] || continue
-  if ! valid_skill_name "$name"; then fail "skill '$name': not a safe directory name"; continue; fi
-  if [ "$kind" = external ]; then
-    if [ -e "$chome/skills/$name" ] || [ -e "$xhome/skills/$name" ]; then ok "skill $name: present (external)"
-    else warn "skill $name: external ($a) and not found in either home"; fi
-    continue
-  fi
-  if ! src=$(skill_source_dir "$kind" "$a" "$b"); then fail "skill $name: the source path in skills.yaml is empty, not a directory, or leaves the repository"; continue; fi
-  if [ ! -f "$src/SKILL.md" ]; then fail "skill $name: $src/SKILL.md not found$([ "$kind" = submodule ] && printf ' (run: git submodule update --init --depth 1)')"; continue; fi
-  # Frontmatter is the block between the first two "---" lines.
-  fm=$(awk 'NR==1 && $0!="---" {exit} NR>1 && $0=="---" {exit} NR>1 {print}' "$src/SKILL.md")
-  if ! grep -q '^name:' <<<"$fm" || ! grep -q '^description:' <<<"$fm"; then
-    fail "skill $name: SKILL.md frontmatter lacks name or description"
-  fi
-  case ",$platforms," in *,claude,*) check_link "$name" "$src" claude "$chome" ;; esac
-  case ",$platforms," in *,codex,*)
-    if [ "$codexmode" = copy ]; then check_dircopy "$name" "$src" codex "$xhome"; else check_link "$name" "$src" codex "$xhome"; fi ;;
-  esac
-done <<<"$rows"
-
-# --- submodules
-if [ -n "${YUMI_SUBMODULE_STATUS_FILE:-}" ]; then sm=$(cat "$YUMI_SUBMODULE_STATUS_FILE"); else sm=$(git -C "$root" submodule status 2>/dev/null || true); fi
-if [ -z "$sm" ]; then warn "submodules: none found"; else
-  while IFS= read -r line; do
-    [ -n "$line" ] || continue
-    path=$(awk '{print $2}' <<<"$line")
-    case ${line:0:1} in
-      -) fail "submodule $path: not initialized (run: git submodule update --init --depth 1)" ;;
-      +) fail "submodule $path: not at the commit this repo pins (run: git submodule update --init --depth 1)" ;;
-      U) fail "submodule $path: merge conflict" ;;
-      *) ok "submodule $path: at the pinned commit" ;;
-    esac
-  done <<<"$sm"
+# --- skills: read-only schema, pinned source, restored content and global copies
+if command -v node >/dev/null 2>&1; then
+  if ! node "$root/scripts/skills-state.mjs"; then fails=$((fails + 1)); fi
+fi
+if [ -f "$chome/skills/hindsight-coding-agent/SKILL.md" ] || [ -f "$HOME/.agents/skills/hindsight-coding-agent/SKILL.md" ] || [ -f "$xhome/skills/hindsight-coding-agent/SKILL.md" ]; then
+  ok "skill hindsight-coding-agent: present (managed externally)"
+else
+  warn "skill hindsight-coding-agent: managed externally and not found"
 fi
 
 # --- public-release hygiene
 if "$root/scripts/hygiene.sh" >"$scratch/hygiene.out" 2>&1; then ok "hygiene: no personal values in tracked files or the example build"
 else fail "hygiene: personal values found ($(grep -c '^HIT' "$scratch/hygiene.out") hit(s); run: make hygiene)"; fi
 
-# --- README and manifest agree
+# --- README and the lock/local source inventory agree
 if [ -f "$root/README.md" ]; then
   readme=$({ grep -oE '^\| \*\*[^*]+\*\*' "$root/README.md" || true; } | sed -E 's/^\| \*\*//; s/\*\*$//' | sort -u)
-  manifest=$(skill_rows | cut -d"$YUMI_FS" -f1 | sort -u)
+  manifest=$({ node "$root/scripts/skills-state.mjs" --names | tr ' ' '\n'; for f in "$root"/skills/*/SKILL.md; do basename "$(dirname "$f")"; done; echo hindsight-coding-agent; } | sort -u)
   if [ -z "$readme" ]; then warn "README.md has no skills table"
-  elif [ "$readme" = "$manifest" ]; then ok "README skills table matches the manifest"
-  else warn "README skills table and the manifest differ: $(diff <(echo "$readme") <(echo "$manifest") | grep '^[<>]' | tr '\n' ' ')"; fi
+  elif [ "$readme" = "$manifest" ]; then ok "README skills table matches the lock and local sources"
+  else warn "README skills table and the lock/local sources differ: $(diff <(echo "$readme") <(echo "$manifest") | grep '^[<>]' | tr '\n' ' ')"; fi
 else
   warn "README.md not found"
 fi
@@ -179,22 +127,6 @@ for p in claude codex; do
   elif [ "$miss" -eq 0 ] && [ "$diffc" -eq 0 ]; then ok "settings ($p): the live file covers the template"
   else warn "settings ($p): $miss template key(s) missing and $diffc value(s) differ (run: make drift P=$p)"; fi
 done
-
-# --- optional: does Codex still discover a symlinked skill?
-if [ "$probe" -eq 1 ]; then
-  if ! command -v codex >/dev/null 2>&1; then warn "probe: codex is not installed"
-  else
-    pname="yumi-probe-$$-$RANDOM"
-    mkdir -p "$scratch/probe/real/$pname" "$scratch/probe/home/skills"
-    printf -- '---\nname: %s\ndescription: Probe for skill discovery. Use only if asked for %s.\n---\n\nProbe.\n' "$pname" "$pname" > "$scratch/probe/real/$pname/SKILL.md"
-    ln -s "$scratch/probe/real/$pname" "$scratch/probe/home/skills/$pname"
-    if CODEX_HOME="$scratch/probe/home" timeout 90 codex debug prompt-input hello 2>/dev/null </dev/null | grep -q "$pname"; then
-      ok "probe: Codex discovers a symlinked skill under CODEX_HOME/skills"
-    else
-      fail "probe: Codex did not list the symlinked probe skill; the skills install path may no longer work"
-    fi
-  fi
-fi
 
 printf '\ndoctor: %d failure(s), %d warning(s)\n' "$fails" "$warns"
 [ "$fails" -eq 0 ]

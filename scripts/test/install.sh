@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # install.sh against a throw-away HOME: dry run, first install, idempotence,
-# backups, the ephemeral-path guard, and the "never touch" list.
+# backups, restore, the ephemeral-path guard, and protected skill directories.
 # shellcheck disable=SC2329  # the check functions are invoked indirectly through t()
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -32,6 +32,14 @@ snapshot() {
     printf '%s %s\n' "$f" "$(if [ -L "$f" ]; then readlink "$f"; else sha256sum < "$f"; fi)"
   done)
 }
+skill_snapshot() {
+  find "$CLAUDE_HOME/skills" "$CODEX_HOME/skills" "$HOME/.agents" | sort | while read -r f; do
+    if [ -L "$f" ]; then printf 'link %s %s\n' "$f" "$(readlink "$f")"
+    elif [ -d "$f" ]; then printf 'dir %s\n' "$f"
+    else printf 'file %s %s\n' "$f" "$(sha256sum < "$f")"; fi
+  done
+}
+skills_before=$(skill_snapshot)
 before=$(snapshot)
 status=0
 # t <description> <command...>: pass when the command succeeds.
@@ -39,12 +47,12 @@ t() { local d=$1; shift; if "$@"; then pass "$d"; else printf 'FAIL: %s\n' "$d";
 
 home_unchanged()  { [ "$(snapshot)" = "$before" ]; }
 no_backup_dir()   { [ ! -d "$tmp/backups" ]; }
-guard_refuses()   { ! YUMI_EPHEMERAL_GLOB="$root/*" "$root/scripts/install.sh" >/dev/null 2>"$tmp/err" && grep -q 'temporary worktree' "$tmp/err"; }
-links_to_repo()   { [ -L "$1/skills/analyze" ] && [ "$(readlink "$1/skills/analyze")" = "$root/skills/analyze" ]; }
+guard_refuses()   { ! YUMI_EPHEMERAL_GLOB="$root" "$root/scripts/install.sh" >/dev/null 2>"$tmp/err" && grep -q 'temporary worktree' "$tmp/err"; }
 backup_dir()      { find "$tmp/backups" -mindepth 1 -maxdepth 1 -type d | head -n 1; }
-backups_exist()   { local b; b=$(backup_dir); [ -n "$b" ] && [ "$(cat "$b/claude/CLAUDE.md")" = "old prompt" ] && [ "$(cat "$b/claude/skills/analyze/SKILL.md")" = "old skill" ]; }
+backups_exist()   { local b; b=$(backup_dir); [ -n "$b" ] && [ "$(cat "$b/claude/CLAUDE.md")" = "old prompt" ] && [ ! -e "$b/claude/skills" ] && [ ! -e "$b/codex/skills" ]; }
 secrets_intact()  { [ "$(cat "$CLAUDE_HOME/settings.json")" = '{"keep":"me"}' ] && [ "$(cat "$CODEX_HOME/config.toml")" = 'model = "keep"' ] && [ "$(cat "$CODEX_HOME/auth.json")" = secret ]; }
 unlisted_intact() { [ "$(cat "$CLAUDE_HOME/skills/synced/x")" = sync ] && [ "$(cat "$CODEX_HOME/skills/.system/x")" = sys ] && [ -d "$CLAUDE_HOME/skills/unrelated" ] && [ -d "$CODEX_HOME/skills/pdf" ]; }
+skills_intact() { [ "$(skill_snapshot)" = "$skills_before" ]; }
 agents_home_intact() { [ "$(cat "$HOME/.agents/skills/shared/SKILL.md")" = other ]; }
 agents_installed()   { [ -f "$CLAUDE_HOME/agents/gate.md" ] && [ -f "$CODEX_HOME/agents/gate.toml" ]; }
 backup_count()    { find "$tmp/backups" -mindepth 1 -maxdepth 1 -type d | wc -l; }
@@ -53,8 +61,8 @@ require_local_refuses() {
   ! "$root/scripts/install.sh" --allow-ephemeral --require-local >/dev/null 2>"$tmp/err3" && grep -q 'require-local' "$tmp/err3"
 }
 
-# 1. ephemeral guard: a source under a matching path is refused and nothing changes.
-t "refuses symlink sources under an ephemeral path" guard_refuses
+# 1. the checkout guard applies even though prompt files are copied.
+t "refuses installing prompts from an ephemeral checkout" guard_refuses
 t "refused install changed nothing" home_unchanged
 
 # 2. dry run writes nothing.
@@ -63,25 +71,19 @@ t "dry run changed nothing" home_unchanged
 t "dry run created no backup directory" no_backup_dir
 
 # 3. real install.
-t "install succeeds" "$root/scripts/install.sh" --allow-ephemeral >/dev/null 2>&1
+install_succeeds() { "$root/scripts/install.sh" --allow-ephemeral >"$tmp/install.out" 2>&1; }
+t "install succeeds" install_succeeds
 t "CLAUDE.md copied" cmp -s "$YUMI_DIST/claude/CLAUDE.md" "$CLAUDE_HOME/CLAUDE.md"
 t "AGENTS.md copied" cmp -s "$YUMI_DIST/codex/AGENTS.md" "$CODEX_HOME/AGENTS.md"
 t "agents copied" agents_installed
-t "claude skill is a link to the repo" links_to_repo "$CLAUDE_HOME"
-t "codex skill is a link to the repo" links_to_repo "$CODEX_HOME"
-t "replaced files and directories were backed up" backups_exist
+t "replaced prompt was backed up without touching skills" backups_exist
 t "external skill is left exactly as it was" test "$(cat "$CLAUDE_HOME/skills/hindsight-coding-agent/SKILL.md")" = "managed elsewhere"
 t "external skill is not turned into a link" test ! -L "$CLAUDE_HOME/skills/hindsight-coding-agent"
-t "submodule skill links to its subpath" test "$(readlink "$CLAUDE_HOME/skills/handoff")" = "$root/upstream/mattpocock-skills/skills/productivity/handoff"
-t "a nested upstream skill is copied, not linked, into Codex" test -d "$CODEX_HOME/skills/defuddle" -a ! -L "$CODEX_HOME/skills/defuddle"
-t "the Codex copy equals the pinned source" diff -rq "$root/upstream/obsidian-skills/skills/defuddle" "$CODEX_HOME/skills/defuddle"
-t "the same skill is still linked for Claude" test "$(readlink "$CLAUDE_HOME/skills/defuddle")" = "$root/upstream/obsidian-skills/skills/defuddle"
-t "a Claude-only skill is not installed for Codex" test ! -e "$CODEX_HOME/skills/handoff"
-t "submodule skill at the repo root links to the submodule" test "$(readlink "$CLAUDE_HOME/skills/kubernetes-skill")" = "$root/upstream/kubernetes-skill"
-
 # 4. never-touch list.
 t "settings, config, and credentials untouched" secrets_intact
 t "synced, .system, and unlisted skills untouched" unlisted_intact
+t "all skill directory contents are unchanged" skills_intact
+t "existing local skill is not replaced by a symlink" test ! -L "$CLAUDE_HOME/skills/analyze"
 t "the shared ~/.agents directory untouched" agents_home_intact
 
 # 5. restore puts the originals back (and a dry run changes nothing).
@@ -91,11 +93,12 @@ pre_restore=$(snapshot)
 t "restore --dry-run changed nothing" test "$(snapshot)" = "$pre_restore"
 "$root/scripts/restore.sh" "$bk" >/dev/null 2>&1
 t "restore brings back the old prompt" test "$(cat "$CLAUDE_HOME/CLAUDE.md")" = "old prompt"
-t "restore brings back a replaced skill directory" test "$(cat "$CLAUDE_HOME/skills/analyze/SKILL.md")" = "old skill"
+t "restore leaves skill directories untouched" skills_intact
+t "restore leaves newly installed agents in place" agents_installed
 t "restore leaves the settings and credentials alone" secrets_intact
 "$root/scripts/install.sh" --allow-ephemeral >/dev/null 2>&1
 
-# 6. unsafe skill names and --require-local.
+# 6. --require-local.
 t "--require-local refuses files rendered from the example values" require_local_refuses
 
 # 7. idempotence.

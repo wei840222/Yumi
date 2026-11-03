@@ -1,9 +1,8 @@
 *
 !.gitignore
-!.gitmodules
 !README.md
 !Makefile
-!skills.yaml
+!skills-lock.json
 !local.example.yaml
 !LICENSE
 !THIRD_PARTY_NOTICES.md
@@ -20,9 +19,10 @@
 !templates/
 !templates/**
 
-# Upstream skills are submodules; track the gitlink, never the contents.
-!upstream/
-!upstream/*
+# Downloaded external skills and retired submodule checkouts are machine-local.
+.agents/
+.claude/
+upstream/
 
 # claude.ai-synced skills are machine-local
 skills/synced/

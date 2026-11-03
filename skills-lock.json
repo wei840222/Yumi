@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "skills": {
+    "architecture-diagram": {
+      "source": "Cocoon-AI/architecture-diagram-generator",
+      "ref": "4b9087d55268c79a935105439dbcd37b630fc3f3",
+      "sourceType": "github",
+      "skillPath": "architecture-diagram/SKILL.md",
+      "computedHash": "0109ef20fef39843a3dc14c733c69f4209b9d27ebb320cb8b403ff68a410684b",
+      "installMode": "copy"
+    },
+    "book-to-skill": {
+      "source": "virgiliojr94/book-to-skill",
+      "ref": "7540eefbe74933f5fc84c86becac52486b347778",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "d8996a8cd63956eb88131420851fe2738c860e563761ffc18506498c4cd8c78f",
+      "installMode": "copy"
+    },
+    "buddhist-method": {
+      "source": "nai0om/buddhist-method",
+      "ref": "745caa74ef27fce7c57cbdbf27af5add3de884d7",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "d3abb6e374ebbeb052b7e56eb4fc75ecace71ef89511b41f42019c174b6879f2",
+      "installMode": "copy"
+    },
+    "darwin-skill": {
+      "source": "alchaincyf/darwin-skill",
+      "ref": "8a8b66258e3c45d6ae4aea39719468c6428fcb0a",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "0bb3513470ac76aa803232f75f63750eccfbdddc86514951100369141a402cca",
+      "installMode": "copy"
+    },
+    "defuddle": {
+      "source": "kepano/obsidian-skills",
+      "ref": "3ccff5338ea700537839b21900aa5358a0402c98",
+      "sourceType": "github",
+      "skillPath": "skills/defuddle/SKILL.md",
+      "computedHash": "5ae2d9f2d5de3f27adb5b4d0a752c16be38f1a2d6316721a74ab721866d5fb2e",
+      "installMode": "copy"
+    },
+    "freud-skill": {
+      "source": "alchaincyf/freud-skill",
+      "ref": "fb3a980e065e9bf8f5b8306646a08fb64fd17736",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "b676383e9554ba3f5376a650167fc689b02b6ab5c09469e67a4e65ef320de74e",
+      "installMode": "copy"
+    },
+    "handoff": {
+      "source": "mattpocock/skills",
+      "ref": "5beb35b040e3de97e54fa9e386d7e42d15c295c2",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "computedHash": "8ebcf017c0a59681f3c2f1ebf90e32f481954a068181a75151c44aa2c55de4b4",
+      "installMode": "copy"
+    },
+    "huashu-design": {
+      "source": "alchaincyf/huashu-design",
+      "ref": "798c4235ebff03d5c45e3c8affdf5e9d18f9dfa7",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "60c5e3d1089f58e895b8eac5c374322e55447e98ec2165e268162e81574f6f18",
+      "installMode": "copy"
+    },
+    "i-have-adhd": {
+      "source": "ayghri/i-have-adhd",
+      "ref": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
+      "sourceType": "github",
+      "skillPath": "skills/i-have-adhd/SKILL.md",
+      "computedHash": "e12ff08dfe4b5baae7065c2f05a5738b8a55f3ccbed82ba45f5496c8e83b2a25",
+      "installMode": "copy"
+    },
+    "kubernetes-skill": {
+      "source": "LukasNiessen/kubernetes-skill",
+      "ref": "34f93c1e409156958cc7c410ab1aa88ab512f10f",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "38594bb2e495b292ac1f695cdeaebe169d1b6668ca7a6f8572b53cc53b4f68d3",
+      "installMode": "copy"
+    },
+    "nopua": {
+      "source": "wuji-labs/nopua",
+      "ref": "44010e045b7dd72b16d760ceefd7a8d408dabf37",
+      "sourceType": "github",
+      "skillPath": "skills/nopua/SKILL.md",
+      "computedHash": "26c3316bf73e8bf9bf0bd3550988343d68ae1dea2c8bbd2fa81e3dfc3c9c287c",
+      "installMode": "copy"
+    },
+    "ponytail-audit": {
+      "source": "DietrichGebert/ponytail",
+      "ref": "09c434ab73ca43761c5d8b0c5d341926c2fba710",
+      "sourceType": "github",
+      "skillPath": "skills/ponytail-audit/SKILL.md",
+      "computedHash": "1d718f893dabc01caad0dacef86444b5b4b3e1e59409527d66e8b5dd0cd85ae0",
+      "installMode": "copy"
+    },
+    "ponytail-review": {
+      "source": "DietrichGebert/ponytail",
+      "ref": "09c434ab73ca43761c5d8b0c5d341926c2fba710",
+      "sourceType": "github",
+      "skillPath": "skills/ponytail-review/SKILL.md",
+      "computedHash": "800dc0c86402978e12359f701b9e0c81ba4607a0cd0027f4596d0f835a67eadc",
+      "installMode": "copy"
+    },
+    "prompt-engineering-expert": {
+      "source": "TomsTools11/prompt-engineering-expert",
+      "ref": "c6aac0ba2ae43d22e34220484cb719fab8d2cb33",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "f2f84766985065e9fc34713599d3d57472d10f2aba8c51b1f8299f73cae30d78",
+      "installMode": "copy"
+    },
+    "speak-human-tw": {
+      "source": "Raymondhou0917/speak-human-tw",
+      "ref": "7a4d9b9044a32104cdb7299c8d1a3b5bf2a88b88",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "76d1af29f16b5dc8e27c767c4d91417b899ba3f43e850fa56d44c2c6eb15a9e6",
+      "installMode": "copy"
+    },
+    "use-modern-go": {
+      "source": "JetBrains/go-modern-guidelines",
+      "ref": "155dc7ca10da5e1f6c841503086957b1b37f5815",
+      "sourceType": "github",
+      "skillPath": "plugin/skills/use-modern-go/SKILL.md",
+      "computedHash": "c308fc949fc8a369b5ea0f2d57072789eda8d05f420b972c67576b285b7ba539",
+      "installMode": "copy"
+    }
+  }
+}

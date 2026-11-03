@@ -6,12 +6,13 @@
 # <backup-dir> is one of ~/.yumi-backup/install-<timestamp>. Each item in it is
 # copied back over the current target (a link is removed first). Items that did
 # not exist before the install have no backup and are left in place; restore
-# lists them at the end, because a restore is not an uninstall.
+# cannot remove them, because a restore is not an uninstall. Legacy skill
+# backups from older installers remain supported; this does not roll back
+# installations performed by the native skills CLI.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-need gomplate
 backup=${1:-}; shift || true
 dry=0
 for arg in "$@"; do
@@ -49,21 +50,7 @@ for plat in claude codex; do
   shopt -u nullglob dotglob
 done
 
-# Manifest skills that exist now but have no copy in this backup were created by
-# the install; say so instead of letting the restore look like a full undo.
-kept=()
-while IFS=$YUMI_FS read -r name kind _ _ platforms _; do
-  [ "$kind" = external ] && continue
-  for plat in claude codex; do
-    case ",$platforms," in *,"$plat",*) ;; *) continue ;; esac
-    if [ "$plat" = claude ]; then home=$(claude_home); else home=$(codex_home); fi
-    [ -e "$home/skills/$name" ] || [ -L "$home/skills/$name" ] || continue
-    [ -e "$backup/$plat/skills/$name" ] || [ -L "$backup/$plat/skills/$name" ] || kept+=("$plat/skills/$name")
-  done
-done < <(skill_rows)
-if [ "${#kept[@]}" -gt 0 ]; then
-  log "restore: left in place because this backup has no copy (they did not exist before the install): ${kept[*]}"
-fi
+log "restore: restores backup entries only; paths without a backup stay in place; this is not a native skills CLI rollback"
 
 if [ "$count" -eq 0 ]; then log "restore: nothing to restore in $backup"
 elif [ "$dry" -eq 1 ]; then log "restore: dry run, $count item(s); nothing written"

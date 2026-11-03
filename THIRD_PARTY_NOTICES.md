@@ -1,6 +1,6 @@
 # Third-party notices
 
-This repository's own files are MIT-licensed (see `LICENSE`). Some `skills/` directories were copied from other authors and some skills are pulled in as git submodules under `upstream/`. Their licenses are recorded here; provenance and license were checked against the ClawHub registry (`clawhub inspect`) and the upstream repositories on 2026-10-22.
+This repository's own files are MIT-licensed (see `LICENSE`). Some `skills/` directories were copied or adapted from other authors; external skills are fetched separately with the native `vercel-labs/skills` CLI. Their licenses are recorded here. Provenance and license were checked against the ClawHub registry (`clawhub inspect`) and the upstream repositories on **2026-10-22**; that date is a historical check, not a new license review.
 
 ## Skills copied into `skills/`
 
@@ -17,27 +17,29 @@ MIT-0 does not require attribution; the authors are credited here anyway.
 
 `skills/yumi-persona/references/channel-lore.md` summarises characters and storylines from the public YouTube channel 隨意畫 (<https://www.youtube.com/@Eassy_drawing>) for use as a reference. The underlying characters and videos belong to their creators; the summary is included as commentary and carries no claim over them.
 
-## Skills fetched as git submodules (`upstream/`)
+## External skills restored by the native CLI
 
-These are not copied into this repository; each submodule keeps its own license file.
+On **2026-11-03**, fetching changed from git submodules to `skills@1.7.6`. The committed, CLI-generated `skills-lock.json` pins 16 external skills to full commit SHAs and content hashes. Restored files live in the ignored project `.agents/skills/` directory and are not distributed as repository contents. The old `upstream/` directory is retained only as ignored local data so existing installations can keep using their old symlinks; this repository no longer tracks submodules or `.gitmodules`.
 
-| Submodule | Repository | License |
+The source and license records below are retained from the 2026-10-22 check. Each upstream project's applicable license continues to govern its files; using the CLI does not grant additional rights. Two skills (`ponytail-audit` and `ponytail-review`) share one source repository.
+
+| Source repository | Repository URL | License |
 | :-- | :-- | :-- |
-| `upstream/mattpocock-skills` | <https://github.com/mattpocock/skills> | MIT, Copyright (c) 2026 Matt Pocock |
-| `upstream/i-have-adhd` | <https://github.com/ayghri/i-have-adhd> | MIT, Copyright (c) 2026 Ayoub Ghriss |
-| `upstream/kubernetes-skill` | <https://github.com/LukasNiessen/kubernetes-skill> | MIT-style, Copyright 2025 Lukas Niessen |
-| `upstream/ponytail` | <https://github.com/DietrichGebert/ponytail> | MIT, Copyright (c) 2026 DietrichGebert |
-| `upstream/speak-human-tw` | <https://github.com/Raymondhou0917/speak-human-tw> | MIT, Copyright (c) 2026 Raymond Hou |
-| `upstream/obsidian-skills` | <https://github.com/kepano/obsidian-skills> | MIT, Copyright (c) 2026 Steph Ango (@kepano) |
-| `upstream/book-to-skill` | <https://github.com/virgiliojr94/book-to-skill> | MIT, Copyright (c) 2025 virgiliojr94 |
-| `upstream/architecture-diagram-generator` | <https://github.com/Cocoon-AI/architecture-diagram-generator> | MIT, Copyright (c) 2025 Cocoon AI |
-| `upstream/buddhist-method` | <https://github.com/nai0om/buddhist-method> | MIT, Copyright (c) 2026 Udomsak |
-| `upstream/darwin-skill` | <https://github.com/alchaincyf/darwin-skill> | MIT, Copyright (c) 2026 alchaincyf |
-| `upstream/freud-skill` | <https://github.com/alchaincyf/freud-skill> | MIT, Copyright (c) 2026 alchaincyf |
-| `upstream/go-modern-guidelines` | <https://github.com/JetBrains/go-modern-guidelines> | Apache License 2.0 |
-| `upstream/huashu-design` | <https://github.com/alchaincyf/huashu-design> | MIT, Copyright (c) 2026 alchaincyf |
-| `upstream/nopua` | <https://github.com/wuji-labs/nopua> | MIT, Copyright (c) 2026 WUJI (wuji-labs) |
-| `upstream/prompt-engineering-expert` | <https://github.com/TomsTools11/prompt-engineering-expert> | **No license declared upstream.** Referenced as a submodule only; nothing from it is copied into this repository. |
+| `mattpocock-skills` | <https://github.com/mattpocock/skills> | MIT, Copyright (c) 2026 Matt Pocock |
+| `i-have-adhd` | <https://github.com/ayghri/i-have-adhd> | MIT, Copyright (c) 2026 Ayoub Ghriss |
+| `kubernetes-skill` | <https://github.com/LukasNiessen/kubernetes-skill> | MIT-style, Copyright 2025 Lukas Niessen |
+| `ponytail` | <https://github.com/DietrichGebert/ponytail> | MIT, Copyright (c) 2026 DietrichGebert |
+| `speak-human-tw` | <https://github.com/Raymondhou0917/speak-human-tw> | MIT, Copyright (c) 2026 Raymond Hou |
+| `obsidian-skills` | <https://github.com/kepano/obsidian-skills> | MIT, Copyright (c) 2026 Steph Ango (@kepano) |
+| `book-to-skill` | <https://github.com/virgiliojr94/book-to-skill> | MIT, Copyright (c) 2025 virgiliojr94 |
+| `architecture-diagram-generator` | <https://github.com/Cocoon-AI/architecture-diagram-generator> | MIT, Copyright (c) 2025 Cocoon AI |
+| `buddhist-method` | <https://github.com/nai0om/buddhist-method> | MIT, Copyright (c) 2026 Udomsak |
+| `darwin-skill` | <https://github.com/alchaincyf/darwin-skill> | MIT, Copyright (c) 2026 alchaincyf |
+| `freud-skill` | <https://github.com/alchaincyf/freud-skill> | MIT, Copyright (c) 2026 alchaincyf |
+| `go-modern-guidelines` | <https://github.com/JetBrains/go-modern-guidelines> | Apache License 2.0 |
+| `huashu-design` | <https://github.com/alchaincyf/huashu-design> | MIT, Copyright (c) 2026 alchaincyf |
+| `nopua` | <https://github.com/wuji-labs/nopua> | MIT, Copyright (c) 2026 WUJI (wuji-labs) |
+| `prompt-engineering-expert` | <https://github.com/TomsTools11/prompt-engineering-expert> | **No license declared upstream.** Fetched to machine-local ignored storage by the CLI; its contents are not distributed in this repository. This change does not establish permission to use or redistribute it. |
 
 ## License text: OpenClaw (`skills/clawhub`)
 

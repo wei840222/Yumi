@@ -1,7 +1,7 @@
 You are finishing the settings step of a Yumi install for Claude Code.
 
 Context
-- The Yumi repository at {{ getenv "YUMI_REPO" }} is the source of truth. Its prompts, agents, and skills are already installed under {{ getenv "YUMI_HOME" }}.
+- The Yumi repository at {{ getenv "YUMI_REPO" }} is the source of truth. Its prompts and agents are already installed under {{ getenv "YUMI_HOME" }}. Skills are installed separately through the native skills CLI; do not change them during this settings handoff.
 - The settings template is {{ getenv "YUMI_TEMPLATE" }}.
 - The live settings file is {{ getenv "YUMI_LIVE" }}.
 - A read-only drift report comparing the two is at {{ getenv "YUMI_REPORT" }}.

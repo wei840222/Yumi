@@ -1,7 +1,13 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help build install restore doctor update-upstream handoff hygiene drift test
+.PHONY: help build install restore doctor skills-restore skills-install skills-list handoff hygiene drift test
+
+# Keep the experimental restore interface stable. All writes to skills are
+# delegated to the upstream CLI; no Yumi downloader or skill manifest is used.
+SKILLS = DISABLE_TELEMETRY=1 npx --yes skills@1.7.6
+EXTERNAL_SKILLS = $(shell node scripts/skills-state.mjs --names)
+LOCAL_SKILLS = $(notdir $(patsubst %/,%,$(dir $(wildcard skills/*/SKILL.md))))
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | column -t -s $$'\t'
@@ -9,14 +15,25 @@ help: ## List targets
 build: ## Render dist/ from src/ with gomplate
 	@scripts/build.sh
 
-install: build ## Install into ~/.claude and ~/.codex (use ARGS=--dry-run to preview)
+install: build ## Install prompts/agents only (use ARGS=--dry-run to preview)
 	@scripts/install.sh $(ARGS)
 
-doctor: ## Read-only health check (add ARGS=--probe to test Codex skill discovery)
+doctor: ## Read-only health check of renders, lock hashes and global skill copies
 	@scripts/doctor.sh $(ARGS)
 
-update-upstream: ## Report upstream skill updates (add ARGS=--apply to stage new pins)
-	@scripts/update-upstream.sh $(ARGS)
+skills-restore: ## Restore external project skills from the committed lock
+	@node scripts/skills-state.mjs --names >/dev/null
+	@$(SKILLS) experimental_install --frozen-lockfile --force
+
+skills-install: skills-restore ## Copy locked external and local skills to global agent homes
+	@test -n "$(EXTERNAL_SKILLS)" && test -n "$(LOCAL_SKILLS)"
+	@$(SKILLS) add ./.agents/skills --skill $(EXTERNAL_SKILLS) -g -a claude-code --copy -y
+	@$(SKILLS) add ./.agents/skills --skill $(filter-out handoff,$(EXTERNAL_SKILLS)) -g -a codex --copy -y
+	@$(SKILLS) add ./skills --skill $(LOCAL_SKILLS) -g -a claude-code --copy -y
+	@$(SKILLS) add ./skills --skill $(filter-out qmd,$(LOCAL_SKILLS)) -g -a codex --copy -y
+
+skills-list: ## List global skills using the native CLI
+	@$(SKILLS) list -g
 
 restore: ## Put back what an install replaced: make restore B=~/.yumi-backup/install-<timestamp>
 	@scripts/restore.sh $(B) $(ARGS)

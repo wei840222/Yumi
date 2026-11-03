@@ -1,85 +1,104 @@
 #!/usr/bin/env bash
-# doctor.sh against a throw-away HOME: clean state passes, each kind of defect is
-# reported with its own message, and the run writes nothing.
-# shellcheck disable=SC2329  # the check functions are invoked indirectly through t()
+# Offline doctor tests: isolated renders, a tiny lock, skill copies and defects.
+# shellcheck disable=SC2329
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../.." && pwd)
 # shellcheck source=scripts/test/lib.sh
 . "$here/lib.sh"
-
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex TMPDIR=$tmp/scratch
-export YUMI_DIST=$tmp/dist YUMI_BACKUP_DIR=$tmp/backups YUMI_LOCAL="$root/local.example.yaml"
-export YUMI_EPHEMERAL_GLOB='/nonexistent/*'
-mkdir -p "$CLAUDE_HOME" "$CODEX_HOME" "$TMPDIR"
-"$root/scripts/build.sh" >/dev/null 2>&1
-"$root/scripts/install.sh" >/dev/null 2>&1
-
+export YUMI_DIST=$tmp/repo/dist YUMI_BACKUP_DIR=$tmp/backups
+export YUMI_LOCAL=$tmp/repo/local.example.yaml YUMI_EPHEMERAL_GLOB='/nonexistent/*'
+m=$tmp/repo
+mkdir -p "$m" "$HOME" "$TMPDIR"
+cp -r "$root/scripts" "$root/src" "$root/platforms" "$m/"
+cp "$root/local.example.yaml" "$m/"
+mkdir -p "$m/.agents/skills/remote" "$m/skills/local"
+printf -- '---\nname: remote\ndescription: Remote fixture.\n---\nBody.\n' > "$m/.agents/skills/remote/SKILL.md"
+printf -- '---\nname: local\ndescription: Local fixture.\n---\nBody.\n' > "$m/skills/local/SKILL.md"
+python3 -I - "$m" <<'PYCODE'
+import hashlib, json, pathlib, sys
+m = pathlib.Path(sys.argv[1])
+h = hashlib.sha256(b'SKILL.md' + (m/'.agents/skills/remote/SKILL.md').read_bytes()).hexdigest()
+(m/'skills-lock.json').write_text(json.dumps({'version': 1, 'skills': {'remote': {'source': 'example/skills', 'sourceType': 'github', 'ref': 'a'*40, 'skillPath': 'skills/remote/SKILL.md', 'computedHash': h, 'installMode': 'copy'}}}))
+PYCODE
+cp "$m/skills-lock.json" "$tmp/lock.good"
+printf '# Fixture\n\n| **local** | local | fixture |\n| **remote** | remote | fixture |\n| **hindsight-coding-agent** | external | fixture |\n' > "$m/README.md"
+git -C "$m" init -q
+git -C "$m" add README.md skills-lock.json skills scripts src platforms local.example.yaml
+"$m/scripts/build.sh" >/dev/null 2>&1
+"$m/scripts/install.sh" >/dev/null 2>&1
+copy_skills() {
+  mkdir -p "$CLAUDE_HOME/skills" "$HOME/.agents/skills"
+  cp -r "$m/.agents/skills/remote" "$CLAUDE_HOME/skills/"
+  cp -r "$m/.agents/skills/remote" "$HOME/.agents/skills/"
+  cp -r "$m/skills/local" "$CLAUDE_HOME/skills/"
+  cp -r "$m/skills/local" "$HOME/.agents/skills/"
+}
+copy_skills
 status=0
 t() { local d=$1; shift; if "$@"; then pass "$d"; else printf 'FAIL: %s\n' "$d"; status=1; fi; }
-run_doctor() { "$root/scripts/doctor.sh" > "$tmp/out" 2>&1 || true; }
-exit_code()  { "$root/scripts/doctor.sh" >/dev/null 2>&1; echo $?; }
-says()       { grep -qE -- "$1" "$tmp/out"; }
-reinstall()  { "$root/scripts/install.sh" >/dev/null 2>&1; }
-snapshot()   { (cd "$tmp" && find home dist -type f -o -type l | sort | while read -r f; do printf '%s %s\n' "$f" "$(if [ -L "$f" ]; then readlink "$f"; else sha256sum < "$f"; fi)"; done); }
-
-# fixtures: pretend the submodules are initialised and pinned
-export YUMI_SUBMODULE_STATUS_FILE=$tmp/submodule-ok
-git -C "$root" config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{printf " 0000000 %s (test)\n", $2}' > "$tmp/submodule-ok"
-
-# 1. clean state
+run_doctor() { "$m/scripts/doctor.sh" > "$tmp/out" 2>&1 || true; }
+exit_code() { local rc=0; "$m/scripts/doctor.sh" >/dev/null 2>&1 || rc=$?; echo "$rc"; }
+says() { grep -qE -- "$1" "$tmp/out"; }
+reinstall() { "$m/scripts/install.sh" >/dev/null 2>&1; }
+snapshot() { find "$HOME" "$m/dist" "$m/skills" "$m/.agents" -type f -exec sha256sum {} + | sort; sha256sum "$m/skills-lock.json"; }
 run_doctor
 t "a clean install exits 0" test "$(exit_code)" = 0
-t "a clean install has no FAIL lines" bash -c "! grep -q '^FAIL' '$tmp/out'"
-
-# 2. read-only: nothing under home/ or dist/ changes
-before=$(snapshot)
+t "a clean install matches lock and local sources" says 'README skills table matches the lock and local sources'
+mkdir -p "$m/skills/synced/foo"
+cp "$m/skills/local/SKILL.md" "$m/skills/synced/foo/SKILL.md"
+t "nested synced folders are not treated as local source skills" test "$(exit_code)" = 0
+rm -r "$CLAUDE_HOME/skills/local"
+ln -s "$m/skills/local" "$CLAUDE_HOME/skills/local"
 run_doctor
-t "doctor wrote nothing under the homes or dist" test "$(snapshot)" = "$before"
-
-# 3. each defect is reported with its own message
+t "legacy skill root symlinks do not pass copy validation" says 'expected a real skill directory:'
+rm "$CLAUDE_HOME/skills/local"
+copy_skills
+before=$(snapshot); run_doctor
+t "doctor writes neither homes, skill sources, lock nor dist" test "$(snapshot)" = "$before"
 echo tampered >> "$CLAUDE_HOME/CLAUDE.md"; run_doctor
 t "edited CLAUDE.md is reported" says 'installed: CLAUDE.md differs'
-t "an edited install makes doctor exit non-zero" bash -c "! '$root/scripts/doctor.sh' >/dev/null 2>&1"
+t "an edited install exits non-zero" test "$(exit_code)" != 0
 reinstall
-
 rm "$CLAUDE_HOME/agents/gate.md"; run_doctor
-t "a missing agent is reported" says 'installed: claude agent gate.md is missing'
+t "missing agent is reported" says 'installed: claude agent gate.md is missing'
 reinstall
-
-rm "$CODEX_HOME/skills/analyze"; run_doctor
-t "a missing skill link is reported" says 'skill analyze \(codex\): not installed'
-reinstall
-
-rm "$CLAUDE_HOME/skills/analyze"; mkdir "$CLAUDE_HOME/skills/analyze"; run_doctor
-t "a real directory in place of a link is reported" says 'skill analyze \(claude\): .* real directory'
-reinstall
-
-rm "$CLAUDE_HOME/skills/plan"; ln -s "$tmp/gone" "$CLAUDE_HOME/skills/plan"; run_doctor
-t "a dangling link is reported" says 'skill plan \(claude\): dangling link'
-reinstall
-
-rm "$CLAUDE_HOME/skills/plan"; ln -s "$root/skills/analyze" "$CLAUDE_HOME/skills/plan"; run_doctor
-t "a link to the wrong target is reported" says 'skill plan \(claude\): points to'
-reinstall
-
+rm -r "$HOME/.agents/skills/remote"; run_doctor
+t "missing native Codex skill is reported" says 'skill remote \(codex\): not installed'
+copy_skills
+echo tampered >> "$m/.agents/skills/remote/SKILL.md"; run_doctor
+t "edited downloaded skill fails lock hash" says 'skill remote \(project lock\): content differs'
+sed -i '$d' "$m/.agents/skills/remote/SKILL.md"
+echo extra > "$CLAUDE_HOME/skills/remote/extra.txt"; run_doctor
+t "added installed files fail the content hash" says 'skill remote \(claude\): content differs'
+rm "$CLAUDE_HOME/skills/remote/extra.txt"
+echo changed >> "$m/skills/local/SKILL.md"; run_doctor
+t "local source changes require refreshing global copies" says 'skill local \(claude local\): content differs'
+sed -i '$d' "$m/skills/local/SKILL.md"
+python3 -I - "$m/skills-lock.json" <<'PYCODE'
+import json, pathlib, sys
+p=pathlib.Path(sys.argv[1]); d=json.loads(p.read_text());d['skills']['remote']['ref']='main';p.write_text(json.dumps(d))
+PYCODE
+run_doctor
+t "unpinned lock refs are rejected" says 'invalid or unpinned entry: remote'
+cp "$tmp/lock.good" "$m/skills-lock.json"
+printf '{broken' > "$m/skills-lock.json"; run_doctor
+t "malformed lock is rejected" says 'FAIL  skills-lock.json:'
+cp "$tmp/lock.good" "$m/skills-lock.json"
+mv "$m/skills-lock.json" "$m/skills-lock.saved"; run_doctor
+t "missing lock is rejected" says 'FAIL  skills-lock.json:'
+mv "$m/skills-lock.saved" "$m/skills-lock.json"
 head -c 40000 /dev/zero | tr '\0' x > "$CODEX_HOME/AGENTS.md"; run_doctor
-t "an oversized AGENTS.md is reported" says 'size: .*AGENTS.md is 40000 bytes'
+t "oversized AGENTS.md is reported" says 'size: .*AGENTS.md is 40000 bytes'
 reinstall
-
-printf '%s\n' "-0000000 upstream/ponytail" > "$tmp/submodule-bad"
-YUMI_SUBMODULE_STATUS_FILE=$tmp/submodule-bad run_doctor
-t "an uninitialised submodule is reported" says 'submodule upstream/ponytail: not initialized'
-printf '%s\n' "+0000000 upstream/ponytail (x)" > "$tmp/submodule-moved"
-YUMI_SUBMODULE_STATUS_FILE=$tmp/submodule-moved run_doctor
-t "a submodule off its pin is reported" says 'submodule upstream/ponytail: not at the commit'
-
-echo stale >> "$tmp/dist/claude/CLAUDE.md"; run_doctor
-t "a stale dist directory is a warning" says 'warn  dist/ is stale'
-"$root/scripts/build.sh" >/dev/null 2>&1
-
-rm -rf "$tmp/dist"; run_doctor
-t "a missing dist directory is a warning, not a failure" says 'warn  dist/ has not been built'
+printf '\n[missing](not-tracked.md)\n' >> "$m/README.md"; run_doctor
+t "README links to untracked files are rejected" says 'README points at files that are not tracked'
+sed -i '$d' "$m/README.md"
+echo stale >> "$m/dist/claude/CLAUDE.md"; run_doctor
+t "stale dist is a warning" says 'warn  dist/ is stale'
+rm -rf "$m/dist"; run_doctor
+t "missing dist is a warning" says 'warn  dist/ has not been built'
 exit "$status"
