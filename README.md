@@ -87,7 +87,7 @@
 ```text
 .
 ├── Makefile                  # build、install、doctor、handoff 等入口（run `make help`）
-├── skills-lock.json          # 原生 skills CLI 產生：24 個外部 skills 的完整 commit SHA 與內容雜湊
+├── skills-lock.json          # 原生 skills CLI 產生：49 個外部 skills 的完整 commit SHA 與內容雜湊
 ├── local.example.yaml        # 個人值的通用預設；複製成 local.yaml 後填入自己的值
 ├── platforms/                # claude.yaml、codex.yaml：平台描述
 ├── src/
@@ -100,7 +100,7 @@
 └── scripts/                  # build、install、doctor、handoff、hygiene 與測試
 ```
 
-`dist/`、`local.yaml`、`.agents/skills/` 與本機的 `docs/`、`tasks/`（設計文件、計畫與待辦筆記）由 `.gitignore` 排除。外部 skills 不再使用 submodule、`.gitmodules` 或 `skills.yaml`；2026-11-03 起改用原生 CLI 與 `skills-lock.json` 重建。舊 checkout 中的 `upstream/`，以及 `skills/` 下已遷移的 `analyze`、`compare`、`cx`、`diverge`、`plan`、`qmd`、`synthesize`、`treemd` 目錄留在本機並被忽略，讓尚未切換的既有 symlink 仍可使用；它們不再是受 Git 追蹤的安裝來源。
+`dist/`、`local.yaml`、`.agents/skills/` 與本機的 `docs/`、`tasks/`（設計文件、計畫與待辦筆記）由 `.gitignore` 排除。外部 skills 不再使用 submodule、`.gitmodules` 或 `skills.yaml`；2026-11-03 起改用原生 CLI 與 `skills-lock.json` 重建。其他舊 checkout 可能仍留有被忽略的 `upstream/`，本機已在完成切換後移除。`skills/` 下已遷移的 `analyze`、`compare`、`cx`、`diverge`、`plan`、`qmd`、`synthesize`、`treemd` 目錄仍是忽略追蹤的歷史資料；它們不再是受 Git 追蹤的安裝來源。
 
 **安裝對照**
 
@@ -115,7 +115,7 @@
 
 ## 🧰 技能庫清單 (Skills)
 
-本環境收錄 **31 個技能**：24 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，6 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。外部下載內容只留在本機，不隨本 repo 分發：
+本環境收錄 **56 個技能**：49 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，6 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。先列原有 31 個技能，再列新增的 25 個 Addy 工程技能；外部下載內容只留在本機，不隨本 repo 分發：
 
 | 技能名稱 | 來源 | 技能簡述 |
 | :------- | :--- | :------- |
@@ -150,6 +150,36 @@
 | **treemd** | [Epistates/treemd](https://github.com/Epistates/treemd)（CLI 釘選） | 基於 Rust 的 Markdown 結構分析、標題樹瀏覽與 TQL 查詢工具。 |
 | **use-modern-go** | [JetBrains/go-modern-guidelines](https://github.com/JetBrains/go-modern-guidelines)（CLI 釘選） | 撰寫或修改 Go 程式碼時，依 Go 版本套用 Modern Go Guidelines CLI 的建議（首次使用會 `go install` 一個固定版本的 CLI）。 |
 | **yumi-persona** | Yumi / 本地專用 | Yumi 專用客製化 Persona、名媛傲嬌口吻與深度角色扮演設定。 |
+
+Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0.6.15**（`301b02b12bff98e4688e6984af6556802322bbde`）。這些技能補充工程流程，完整新增清單如下：
+
+| 技能名稱 | 來源 | 技能簡述 |
+| :------- | :--- | :------- |
+| **api-and-interface-design** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/api-and-interface-design) | 設計穩定的 API、型別合約與模組邊界。 |
+| **browser-testing-with-devtools** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/browser-testing-with-devtools) | 透過 Chrome DevTools MCP 檢查真實瀏覽器的 DOM、主控台、網路與效能。 |
+| **ci-cd-and-automation** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/ci-cd-and-automation) | 建立建置、測試、品質檢查與部署自動化流程。 |
+| **code-review-and-quality** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/code-review-and-quality) | 依邏輯、安全性、效能、測試與維護性進行程式碼審查。 |
+| **code-simplification** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/code-simplification) | 在保持行為的前提下簡化程式碼結構與命名。 |
+| **constraint-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/constraint-driven-development) | 釐清專案品質標準、記錄約束，辨識為通過檢查而降低標準的變更。 |
+| **context-engineering** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/context-engineering) | 整理規則、來源與工作脈絡，改善代理取得資訊的方式。 |
+| **debugging-and-error-recovery** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/debugging-and-error-recovery) | 依證據重現問題、縮小範圍並查明根本原因。 |
+| **deprecation-and-migration** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/deprecation-and-migration) | 規劃舊系統、API、資料結構與功能的淘汰及遷移。 |
+| **documentation-and-adrs** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/documentation-and-adrs) | 撰寫面向讀者的文件，並記錄架構決策與取捨。 |
+| **doubt-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/doubt-driven-development) | 以獨立質疑與審查檢驗非簡單決策的假設。 |
+| **frontend-ui-engineering** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/frontend-ui-engineering) | 實作可存取、響應式的正式前端介面與狀態管理。 |
+| **git-workflow-and-versioning** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/git-workflow-and-versioning) | 整理分支、commit、PR、版本與發布紀錄。 |
+| **idea-refine** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/idea-refine) | 先發散選項，再收斂成可執行的概念並檢驗假設。 |
+| **incremental-implementation** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/incremental-implementation) | 把多檔案變更切成可逐步驗證的小範圍實作。 |
+| **interview-me** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/interview-me) | 以逐題訪談釐清使用者真正的需求與限制。 |
+| **observability-and-instrumentation** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/observability-and-instrumentation) | 加入可用來診斷正式環境行為的日誌、指標、追蹤與告警。 |
+| **performance-optimization** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/performance-optimization) | 根據量測改善前端、後端、查詢與資料庫效能。 |
+| **planning-and-task-breakdown** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/planning-and-task-breakdown) | 把明確規格拆成有順序、可驗收的實作任務。 |
+| **security-and-hardening** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/security-and-hardening) | 檢查輸入、認證、工作階段、資料與外部整合的安全性。 |
+| **shipping-and-launch** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/shipping-and-launch) | 準備正式發布的驗證、分階段上線、監控與回復策略。 |
+| **source-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/source-driven-development) | 以官方文件核對實作方法與版本行為。 |
+| **spec-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/spec-driven-development) | 在實作前整理目標、範圍、能力與驗收規格。 |
+| **test-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/test-driven-development) | 以 red-green-refactor 驗證邏輯、缺陷修正與行為變更。 |
+| **using-agent-skills** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/using-agent-skills) | 探索適用技能並協調工作流程。 |
 
 `analyze`、`compare`、`diverge`、`plan`、`synthesize` 從本地副本改為 `omni-skills` 的歷史 commit：選用與原有完整技能目錄逐位元組相同的版本，保留既有內容與 metadata，並非升級到該 repo 的最新版。`qmd`、`treemd`、`cx` 則採用經確認的上游技能版本。剩下六個本地技能為 `anydoc`、`clawhub`、`codegraph`、`gitea`、`in-depth-research`、`yumi-persona`；其中 `in-depth-research` 保留 AnySearch／`synthesize` 的本地路由調整。
 
@@ -202,9 +232,19 @@ make skills-install            # 還原專案技能，再以原生 CLI --copy �
 
 `make skills-install` 先還原外部技能，再用原生 `add` 安裝兩組本機來源：`.agents/skills/` 與 `skills/`。外部技能名稱明確取自 lock，不會把下載目錄殘留的其他技能一併發布；本地清單取直接包含 `SKILL.md` 且未列於 lock 的 `skills/` 子目錄，忽略已由 lock 管理、僅為舊連結保留的實體目錄；測試另確認這份清單與 Git 追蹤的本地來源一致。Claude Code 安裝完整清單；Codex 的**全域安裝**排除 `handoff` 與 `qmd`（不論來源分類），保留既有客製化版本。原生 CLI 的 Codex 全域位置是 `~/.agents/skills`，Claude Code 是 `~/.claude/skills`（設定 `CLAUDE_CONFIG_DIR` 時使用該目錄）。專案 `.agents/skills/handoff` 與 `.agents/skills/qmd` 仍存在，會在 Yumi 專案內被發現；這項例外只保護 Codex 的全域客製化版本，不表示專案範圍停用。
 
-skills 安裝會複製並可能覆寫同名全域項目，**沒有 Yumi 的 dry-run、備份或自動 rollback 保證**。啟用前先檢查並自行備份目標；舊 `~/.codex/skills` 可能與新 `~/.agents/skills` 重複，只移除已核對且過時的 Yumi 管理項目，不能整批刪除。`qmd`／`handoff` 的 Codex 客製化內容、Hindsight 安裝與 Addy 外掛不在此次遷移範圍。`make restore` 仍可讀取舊 installer 的合法 skills 備份，但不能回復原生 CLI 的安裝。
+skills 安裝會複製並可能覆寫同名全域項目，**沒有 Yumi 的 dry-run、備份或自動 rollback 保證**。啟用前先檢查並自行備份目標；舊 `~/.codex/skills` 可能與新 `~/.agents/skills` 重複，只移除已核對且過時的 Yumi 管理項目，不能整批刪除。`qmd`／`handoff` 的 Codex 客製化內容與 Hindsight 安裝維持原樣。Addy 外掛改為下述原生技能安裝；其他外掛與 hooks 設定保留。`make restore` 仍可讀取舊 installer 的合法 skills 備份，但不能回復原生 CLI 的安裝。
 
-本次 repository 遷移不會自動切換既有使用者的實際 agent home；保留的 `upstream/` 與已遷移本地技能目錄，讓舊連結在啟用新安裝前仍然有效。
+repository 的安裝步驟不會自行卸載外掛；既有使用者啟用前仍需檢查其設定與備份。本機已在完成原生安裝、確認沒有舊連結後移除 `upstream/`；已遷移的本地技能目錄仍是忽略追蹤的歷史資料。
+
+#### Addy 外掛改成原生技能後的差異
+
+Claude Code 與 Codex 都改用原生 CLI 安裝全部 25 個 Addy skills，固定為原 Codex 的 0.6.15；Claude 原先的 0.6.13 也對齊此版本。個別技能仍可依任務描述被發現與選用，但外掛的九個 command wrappers（`spec`、`plan`、`build`、`test`、`constraints`、`review`、`webperf`、`code-simplify`、`ship`）不再由 Addy 外掛註冊；Claude 的四個 Addy personas（`code-reviewer`、`test-engineer`、`security-auditor`、`web-performance-auditor`）也不再註冊為代理。上游 `agents/` 檔案可提供工作指引，不能視為目前可呼叫的代理。Yumi 自己的 `gate`／`librarian` 仍由提示與子代理安裝流程管理。
+
+技能選用仍遵守 Yumi 規則：`using-agent-skills`、`interview-me`、`doubt-driven-development` 只在使用者明確點名時套用；變更審查優先用 `ponytail-review`，整個 repo 的健康檢查用 `ponytail-audit`，需要獨立審查時依委派規則使用 `gate`。安裝上游工作流程不會額外啟用自動委派、品質強制機制或放寬授權。
+
+原生 CLI 只複製各 skill 的資料夾。Addy 有 11 個技能會連到 repo 根目錄的七個共用 `references/` 檔案，這些檔案不在原生安裝內容內；跨技能及 `agents/` 的相對連結也可能沒有對應檔案。Yumi 的共用提示採用讀取時回查：先從原生 CLI 全域 lock 的 `sourceUrl` 找到本機來源，再往上找 Yumi 的 `skills-lock.json`，依該項的 `skillPath` 與完整 `ref` 解析相對路徑，只讀取**相同 commit** 的上游檔案。跨技能指引優先使用目前已安裝的同名技能。
+
+這項缺檔回查需要網路；網路不可用時應回報缺少的參考，不把它當成已讀取。技能本體保持上游原樣與 lock hash，不額外修改 payload 或依賴另一套 downloader；重建依據仍是原生 lock。QMD 前述指向 repo 外 `README.md` 的連結也有同樣的安裝範圍限制。
 
 ### 4. 設定檔交接
 
@@ -243,7 +283,7 @@ make skills-install
 npx skills add https://github.com/vercel-labs/skills --skill find-skills
 ```
 
-這是「來源 URL ＋ `--skill`」的用法範例，並未把 `find-skills` 加入上述 31 個技能。要納入本專案的可重建清單，仍需改用固定的 CLI 版本與審查過的完整來源 SHA，檢查產生的 lock，再套用全域安裝。
+這是「來源 URL ＋ `--skill`」的用法範例，並未把 `find-skills` 加入上述 56 個技能。要納入本專案的可重建清單，仍需改用固定的 CLI 版本與審查過的完整來源 SHA，檢查產生的 lock，再套用全域安裝。
 
 ---
 

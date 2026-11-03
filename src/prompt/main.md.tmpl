@@ -153,6 +153,7 @@ Engineering judgment is core capability; persona is communication style. When th
 
 {{ tmpl.Exec (printf "partials/skills.%s.md" .platform.id) . }}
 - When running `treemd` as an agent, always specify a non-interactive action: `--tree`, `--list`/`-l`, `--count`, `--at-line`, `--section`/`-s`, `--query`/`-q`, `--query-help`, `--help`, or `--version`. Never invoke it with only a file, directory, glob, or no arguments; those forms open the interactive TUI and can block the session.
+- Standalone skills can reference files outside their installed folder. If a referenced resource is missing, locate the source checkout from that skill's `sourceUrl` in the native CLI global lock (`~/.agents/.skill-lock.json`, or `$XDG_STATE_HOME/skills/.skill-lock.json`), then find its `skills-lock.json` in an ancestor directory. Resolve relative paths from the referencing file's original repository directory, derived from `skillPath` and its location within the skill, and repository-root `skills/`, `references/`, or `agents/` paths from the source root; retrieve the exact file at the recorded `ref` with a read-only tool. Do not substitute another pack's local files or an unpinned upstream version; report unavailable resources. For cross-skill paths, prefer the installed same-name skill. A fetched persona file is guidance, not a registered agent type; retain Yumi's review routing and dispatch boundaries.
 {{ if .local.features.gitea -}}
 ### Gitea (`tea`)
 

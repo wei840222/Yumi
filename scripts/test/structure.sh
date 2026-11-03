@@ -47,6 +47,8 @@ for relative in ["claude/CLAUDE.md", "codex/AGENTS.md"]:
     # retain the agent's non-interactive invocation rule on both platforms.
     if not all(rule in text for rule in ["When running `treemd` as an agent", "--query-help", "Never invoke it with only a file, directory, glob, or no arguments"]):
         print(f"FAIL: {relative}: missing treemd non-interactive command rule"); bad = 1
+    if not all(rule in text for rule in ["Standalone skills can reference files", "skills-lock.json", "recorded `ref`", "not a registered agent type"]):
+        print(f"FAIL: {relative}: missing pinned standalone resource fallback"); bad = 1
 sys.exit(bad)
 PY
 

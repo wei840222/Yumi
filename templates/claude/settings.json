@@ -38,17 +38,6 @@
       }
     ]
   },
-  "enabledPlugins": {
-    "agent-skills@addy-agent-skills": true
-  },
-  "extraKnownMarketplaces": {
-    "addy-agent-skills": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/addyosmani/agent-skills.git"
-      }
-    }
-  },
   "language": "繁體中文",
   "modelSettings": {
     "claude-sonnet-5-5": {
