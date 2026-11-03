@@ -7,7 +7,10 @@ SHELL := /usr/bin/env bash
 # delegated to the upstream CLI; no Yumi downloader or skill manifest is used.
 SKILLS = DISABLE_TELEMETRY=1 npx --yes skills@1.7.6
 EXTERNAL_SKILLS = $(shell node scripts/skills-state.mjs --names)
-LOCAL_SKILLS = $(notdir $(patsubst %/,%,$(dir $(wildcard skills/*/SKILL.md))))
+# Retired local copies may remain for existing home symlinks. The lock owns
+# those names; they must not be installed again as local sources.
+LOCAL_SKILLS = $(filter-out $(EXTERNAL_SKILLS),$(notdir $(patsubst %/,%,$(dir $(wildcard skills/*/SKILL.md)))))
+CODEX_SKILL_EXCEPTIONS := handoff qmd
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | column -t -s $$'\t'
@@ -28,9 +31,9 @@ skills-restore: ## Restore external project skills from the committed lock
 skills-install: skills-restore ## Copy locked external and local skills to global agent homes
 	@test -n "$(EXTERNAL_SKILLS)" && test -n "$(LOCAL_SKILLS)"
 	@$(SKILLS) add ./.agents/skills --skill $(EXTERNAL_SKILLS) -g -a claude-code --copy -y
-	@$(SKILLS) add ./.agents/skills --skill $(filter-out handoff,$(EXTERNAL_SKILLS)) -g -a codex --copy -y
+	@$(SKILLS) add ./.agents/skills --skill $(filter-out $(CODEX_SKILL_EXCEPTIONS),$(EXTERNAL_SKILLS)) -g -a codex --copy -y
 	@$(SKILLS) add ./skills --skill $(LOCAL_SKILLS) -g -a claude-code --copy -y
-	@$(SKILLS) add ./skills --skill $(filter-out qmd,$(LOCAL_SKILLS)) -g -a codex --copy -y
+	@$(SKILLS) add ./skills --skill $(filter-out $(CODEX_SKILL_EXCEPTIONS),$(LOCAL_SKILLS)) -g -a codex --copy -y
 
 skills-list: ## List global skills using the native CLI
 	@$(SKILLS) list -g

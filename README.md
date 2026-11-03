@@ -87,20 +87,20 @@
 ```text
 .
 ├── Makefile                  # build、install、doctor、handoff 等入口（run `make help`）
-├── skills-lock.json          # 原生 skills CLI 產生：16 個外部 skills 的完整 commit SHA 與內容雜湊
+├── skills-lock.json          # 原生 skills CLI 產生：24 個外部 skills 的完整 commit SHA 與內容雜湊
 ├── local.example.yaml        # 個人值的通用預設；複製成 local.yaml 後填入自己的值
 ├── platforms/                # claude.yaml、codex.yaml：平台描述
 ├── src/
 │   ├── prompt/               # 主提示：main.md.tmpl（共用核心）+ partials/（各平台差異段落）
 │   ├── agents/               # gate、librarian：body.md.tmpl + partials/ + meta.yaml + 兩個平台的外框
 │   └── handoff/              # 交接 prompt：claude.md、codex.md
-├── skills/                   # 14 個本地／改寫 skill（真實檔案，持續追蹤）
+├── skills/                   # 6 個本地／改寫 skill（真實檔案，持續追蹤）
 ├── .agents/skills/           # 原生 CLI 從 lock 還原的專案技能（下載產物，不進版控）
 ├── templates/                # 設定檔範本（去識別化）：claude/settings.json、codex/config.toml
 └── scripts/                  # build、install、doctor、handoff、hygiene 與測試
 ```
 
-`dist/`、`local.yaml`、`.agents/skills/` 與本機的 `docs/`、`tasks/`（設計文件、計畫與待辦筆記）由 `.gitignore` 排除。外部 skills 不再使用 submodule、`.gitmodules` 或 `skills.yaml`；2026-11-03 起改用原生 CLI 與 `skills-lock.json` 重建。舊 checkout 中的 `upstream/` 目錄留在本機並被忽略，讓尚未切換的既有 symlink 仍可使用。
+`dist/`、`local.yaml`、`.agents/skills/` 與本機的 `docs/`、`tasks/`（設計文件、計畫與待辦筆記）由 `.gitignore` 排除。外部 skills 不再使用 submodule、`.gitmodules` 或 `skills.yaml`；2026-11-03 起改用原生 CLI 與 `skills-lock.json` 重建。舊 checkout 中的 `upstream/`，以及 `skills/` 下已遷移的 `analyze`、`compare`、`cx`、`diverge`、`plan`、`qmd`、`synthesize`、`treemd` 目錄留在本機並被忽略，讓尚未切換的既有 symlink 仍可使用；它們不再是受 Git 追蹤的安裝來源。
 
 **安裝對照**
 
@@ -115,22 +115,22 @@
 
 ## 🧰 技能庫清單 (Skills)
 
-本環境收錄 **31 個技能**：16 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，14 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。外部下載內容只留在本機，不隨本 repo 分發：
+本環境收錄 **31 個技能**：24 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，6 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。外部下載內容只留在本機，不隨本 repo 分發：
 
 | 技能名稱 | 來源 | 技能簡述 |
 | :------- | :--- | :------- |
-| **analyze** | OpenClaw 技能庫（複製） | 以結構化框架分析資料、程式碼、決策，協助排序優先順序與質疑假設。 |
+| **analyze** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 以結構化框架分析資料、程式碼、決策，協助排序優先順序與質疑假設。 |
 | **anydoc** | [`@wei840222/anydoc`](https://clawhub.ai/wei840222/skills/anydoc) | 各類文件格式 (Word, PPT, Excel, PDF, EPUB, RTF) 轉 GitHub Markdown 工具。 |
 | **architecture-diagram** | [Cocoon-AI/architecture-diagram-generator](https://github.com/Cocoon-AI/architecture-diagram-generator)（CLI 釘選） | 產生深色主題、可獨立開啟的 HTML＋SVG 系統架構圖（基礎設施、雲端、資安、網路拓撲）。 |
 | **book-to-skill** | [virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill)（CLI 釘選） | 把書籍與文件（PDF、EPUB、DOCX 等）轉成結構化的 agent skill，萃取框架、心智模型、原則與反模式。 |
 | **buddhist-method** | [nai0om/buddhist-method](https://github.com/nai0om/buddhist-method)（CLI 釘選） | 把佛教的認識論與決策原則當作工作紀律，改善推理品質、抑制幻覺、在壓力下穩定除錯。 |
 | **clawhub** | OpenClaw 內建 | 搜尋 ClawHub 的外掛與技能；偏管理用途，`librarian` 只准 `search`／`inspect`。 |
 | **codegraph** | 本機安裝 | 以預先建好的本機程式碼圖譜回答程式碼問題：符號來源、呼叫路徑、變更影響與受影響測試。 |
-| **compare** | OpenClaw 技能庫（複製） | 加權準則、研究對等檢查與信心水準的多選項比較。 |
-| **cx** | [`@wei840222/cx-cli`](https://clawhub.ai/wei840222/skills/cx-cli) | 語意化程式碼導航工具 (`cx` CLI)，在閱讀大檔前快速探索符號定義、呼叫鏈與參照。 |
+| **compare** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 加權準則、研究對等檢查與信心水準的多選項比較。 |
+| **cx** | [ind-igo/cx](https://github.com/ind-igo/cx)（CLI 釘選） | 語意化程式碼導航工具 (`cx` CLI)，在閱讀大檔前快速探索符號定義、呼叫鏈與參照。 |
 | **darwin-skill** | [alchaincyf/darwin-skill](https://github.com/alchaincyf/darwin-skill)（CLI 釘選） | 自動優化其他 skill 的工具（九維度評分、驗證閘門、人工檢查點）；**會修改 `SKILL.md`**；全域安裝使用副本，若要保留修改，需明確帶回對應的來源或工作副本。 |
 | **defuddle** | [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills)（CLI 釘選） | 使用 Defuddle CLI 從網頁中擷取乾淨的 Markdown 內文，去除導航欄與干擾元素。 |
-| **diverge** | OpenClaw 技能庫（複製） | 先從多個觀點評估複雜問題，再整合為有理由的結論。 |
+| **diverge** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 先從多個觀點評估複雜問題，再整合為有理由的結論。 |
 | **freud-skill** | [alchaincyf/freud-skill](https://github.com/alchaincyf/freud-skill)（CLI 釘選） | 為 AI 做認知調優：處理複雜任務前的「認知準備」，以及用精神分析手法診斷 prompt／skill 的衝突與隱含規則。 |
 | **gitea** | [`@wei840222/gitea`](https://clawhub.ai/wei840222/skills/gitea) | Gitea `tea` CLI 操作技能，用於管理 Issue、PR、Release 與儲存庫（提示規定一律明確帶 `--login`，值來自 `local.yaml`）。 |
 | **handoff** | [mattpocock/skills](https://github.com/mattpocock/skills)（CLI 釘選） | 把目前對話濃縮成交接文件，讓另一個代理接手。 |
@@ -140,16 +140,20 @@
 | **in-depth-research** | 改寫自 OpenClaw 的 Deep Research（v1.1.1） | 有方法論記錄、來源評估與明確停止條件的多來源深度調查。 |
 | **kubernetes-skill** | [LukasNiessen/kubernetes-skill](https://github.com/LukasNiessen/kubernetes-skill)（CLI 釘選） | 防止 Kubernetes manifest 的常見幻覺與失誤：不安全預設值、資源不足、網路暴露、權限擴張、API 漂移。 |
 | **nopua** | [wuji-labs/nopua](https://github.com/wuji-labs/nopua)（CLI 釘選） | 反 PUA：用信任與內在動機取代恐懼與威脅來驅動 AI；任務連續失敗、想放棄時啟動。 |
-| **plan** | OpenClaw 技能庫（複製） | 規劃任務：估算規模、拆解步驟與風險回復。 |
+| **plan** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 規劃任務：估算規模、拆解步驟與風險回復。 |
 | **ponytail-audit** | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)（CLI 釘選） | 整個 repo 的品質稽核：bug、資安、負載、缺測試的風險程式碼與可刪減處，只出報告、不改檔。 |
 | **ponytail-review** | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)（CLI 釘選） | 單一變更（diff、branch、commit、PR）的品質審查，會讀相關程式碼而不只看 diff。 |
 | **prompt-engineering-expert** | [TomsTools11/prompt-engineering-expert](https://github.com/TomsTools11/prompt-engineering-expert)（CLI 釘選） | 提示工程、自訂指令設計與 prompt 優化。**上游未宣告授權**；由 CLI 下載至本機，內容不納入本 repo 分發，這不代表取得額外使用或再散布權利。 |
-| **qmd** | wei840222/qmd（Gitea） | 用 QMD 搜尋本機 Markdown 知識庫、筆記與 Wiki。 |
+| **qmd** | [wei840222/qmd](https://github.com/wei840222/qmd)（CLI 釘選） | 用 QMD 搜尋本機 Markdown 知識庫、筆記與 Wiki。 |
 | **speak-human-tw** | [Raymondhou0917/speak-human-tw](https://github.com/Raymondhou0917/speak-human-tw)（CLI 釘選） | 繁體中文去 AI 味：校正中國用語與半形標點，讓文字讀起來像真人寫的。 |
-| **synthesize** | OpenClaw 技能庫（複製） | 整合多個來源為帶出處的統一見解，並明確處理衝突。 |
-| **treemd** | [`@wei840222/treemd`](https://clawhub.ai/wei840222/skills/treemd) | 基於 Rust 的 Markdown 結構分析、標題樹瀏覽與 TQL 查詢工具。 |
+| **synthesize** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 整合多個來源為帶出處的統一見解，並明確處理衝突。 |
+| **treemd** | [Epistates/treemd](https://github.com/Epistates/treemd)（CLI 釘選） | 基於 Rust 的 Markdown 結構分析、標題樹瀏覽與 TQL 查詢工具。 |
 | **use-modern-go** | [JetBrains/go-modern-guidelines](https://github.com/JetBrains/go-modern-guidelines)（CLI 釘選） | 撰寫或修改 Go 程式碼時，依 Go 版本套用 Modern Go Guidelines CLI 的建議（首次使用會 `go install` 一個固定版本的 CLI）。 |
 | **yumi-persona** | Yumi / 本地專用 | Yumi 專用客製化 Persona、名媛傲嬌口吻與深度角色扮演設定。 |
+
+`analyze`、`compare`、`diverge`、`plan`、`synthesize` 從本地副本改為 `omni-skills` 的歷史 commit：選用與原有完整技能目錄逐位元組相同的版本，保留既有內容與 metadata，並非升級到該 repo 的最新版。`qmd`、`treemd`、`cx` 則採用經確認的上游技能版本。剩下六個本地技能為 `anydoc`、`clawhub`、`codegraph`、`gitea`、`in-depth-research`、`yumi-persona`；其中 `in-depth-research` 保留 AnySearch／`synthesize` 的本地路由調整。
+
+技能內容與工具程式分開管理：這次切換不會升級 `qmd`、`treemd` 或 `cx` 的 CLI binary。新版 QMD 本體需要 Node.js 26 以上，與 skills CLI 的 Node.js 22.20.0 最低需求不同。`qmd` 技能的 query-syntax 參考仍有指向技能目錄外的 `../../../README.md#query-syntax`；若安裝副本中該連結不存在，請閱讀 lock 釘選的上游版本 `README.md` 對應段落。`treemd` 使用原版上游技能，非互動操作的保護放在 Yumi 共用主提示：每次呼叫必須帶明確的非互動 action flag，禁止只傳檔案路徑或不帶參數，以免開啟 TUI。
 
 研究與文件查詢（Context7、DeepWiki、GoogleDeveloperKnowledge、AnySearch）不是 skill，而是可選的 `bifrost` MCP server；在 `local.yaml` 設 `features.bifrost: true` 才會在提示與子代理中出現。
 
@@ -196,11 +200,11 @@ make skills-install            # 還原專案技能，再以原生 CLI --copy �
 
 `make skills-restore` 執行 `npx --yes skills@1.7.6 experimental_install --frozen-lockfile --force`，從 lock 中每個來源的完整 commit SHA 還原外部技能。使用 frozen 模式時不允許更新 lock；有效 lock 在還原後保持逐位元組不變，還原流程不會自動換成上游最新版。這個步驟會重建本機 `.agents/skills/`，請不要直接在下載目錄保留未備份的修改。
 
-`make skills-install` 先還原外部技能，再用原生 `add` 安裝兩組本機來源：`.agents/skills/` 與 `skills/`。外部技能名稱明確取自 lock，不會把下載目錄殘留的其他技能一併發布；本地 `skills/` 則安裝該目錄的技能。Claude Code 安裝完整清單；Codex 的**全域安裝**排除外部 `handoff` 與本地 `qmd`，保留既有客製化版本。原生 CLI 的 Codex 全域位置是 `~/.agents/skills`，Claude Code 是 `~/.claude/skills`（設定 `CLAUDE_CONFIG_DIR` 時使用該目錄）。專案 `.agents/skills/handoff` 仍存在，會在 Yumi 專案內被發現；這項例外只保護 Codex 全域 `handoff`，不表示專案範圍停用。
+`make skills-install` 先還原外部技能，再用原生 `add` 安裝兩組本機來源：`.agents/skills/` 與 `skills/`。外部技能名稱明確取自 lock，不會把下載目錄殘留的其他技能一併發布；本地清單取直接包含 `SKILL.md` 且未列於 lock 的 `skills/` 子目錄，忽略已由 lock 管理、僅為舊連結保留的實體目錄；測試另確認這份清單與 Git 追蹤的本地來源一致。Claude Code 安裝完整清單；Codex 的**全域安裝**排除 `handoff` 與 `qmd`（不論來源分類），保留既有客製化版本。原生 CLI 的 Codex 全域位置是 `~/.agents/skills`，Claude Code 是 `~/.claude/skills`（設定 `CLAUDE_CONFIG_DIR` 時使用該目錄）。專案 `.agents/skills/handoff` 與 `.agents/skills/qmd` 仍存在，會在 Yumi 專案內被發現；這項例外只保護 Codex 的全域客製化版本，不表示專案範圍停用。
 
 skills 安裝會複製並可能覆寫同名全域項目，**沒有 Yumi 的 dry-run、備份或自動 rollback 保證**。啟用前先檢查並自行備份目標；舊 `~/.codex/skills` 可能與新 `~/.agents/skills` 重複，只移除已核對且過時的 Yumi 管理項目，不能整批刪除。`qmd`／`handoff` 的 Codex 客製化內容、Hindsight 安裝與 Addy 外掛不在此次遷移範圍。`make restore` 仍可讀取舊 installer 的合法 skills 備份，但不能回復原生 CLI 的安裝。
 
-本次 repository 遷移不會自動切換既有使用者的實際 agent home；保留的 `upstream/` 讓舊連結在啟用新安裝前仍然有效。
+本次 repository 遷移不會自動切換既有使用者的實際 agent home；保留的 `upstream/` 與已遷移本地技能目錄，讓舊連結在啟用新安裝前仍然有效。
 
 ### 4. 設定檔交接
 

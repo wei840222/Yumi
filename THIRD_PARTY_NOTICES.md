@@ -1,16 +1,14 @@
 # Third-party notices
 
-This repository's own files are MIT-licensed (see `LICENSE`). Some `skills/` directories were copied or adapted from other authors; external skills are fetched separately with the native `vercel-labs/skills` CLI. Their licenses are recorded here. Provenance and license were checked against the ClawHub registry (`clawhub inspect`) and the upstream repositories on **2026-10-22**; that date is a historical check, not a new license review.
+This repository's own files are MIT-licensed (see `LICENSE`). Six tracked local/adapted skills remain under `skills/`, including work copied or adapted from other authors. External skills are fetched separately with the native `vercel-labs/skills` CLI. Their licenses are recorded here. The original provenance and license check against the ClawHub registry (`clawhub inspect`) and upstream repositories took place on **2026-10-22**. That historical check is separate from the three pinned upstream license checks dated **2026-11-03** below.
 
 ## Skills copied into `skills/`
 
 | Skill | Source | License |
 | :-- | :-- | :-- |
-| `analyze`, `compare`, `diverge`, `plan`, `synthesize` | ClawHub, `@ivangdavila` | MIT-0 |
 | `in-depth-research` | Adapted (v1.1.1) from the ClawHub skill of the same name by `@ivangdavila` | MIT-0 |
 | `clawhub` | [`openclaw/openclaw`](https://github.com/openclaw/openclaw), `skills/clawhub` (identical copy) | MIT, Copyright (c) 2026 OpenClaw Foundation (text below) |
-| `anydoc`, `codegraph`, `cx`, `gitea`, `treemd` | ClawHub, `@wei840222` (this repository's author) | MIT-0 |
-| `qmd` | `wei840222` | MIT |
+| `anydoc`, `codegraph`, `gitea` | ClawHub, `@wei840222` (this repository's author) | MIT-0 |
 | `yumi-persona` | `wei840222` | MIT |
 
 MIT-0 does not require attribution; the authors are credited here anyway.
@@ -19,12 +17,18 @@ MIT-0 does not require attribution; the authors are credited here anyway.
 
 ## External skills restored by the native CLI
 
-On **2026-11-03**, fetching changed from git submodules to `skills@1.7.6`. The committed, CLI-generated `skills-lock.json` pins 16 external skills to full commit SHAs and content hashes. Restored files live in the ignored project `.agents/skills/` directory and are not distributed as repository contents. The old `upstream/` directory is retained only as ignored local data so existing installations can keep using their old symlinks; this repository no longer tracks submodules or `.gitmodules`.
+On **2026-11-03**, fetching changed from git submodules to `skills@1.7.6`. The committed, CLI-generated `skills-lock.json` pins 24 external skills to full commit SHAs and content hashes. Restored files live in the ignored project `.agents/skills/` directory and are not distributed as repository contents. The old `upstream/` directory and the migrated local directories `skills/analyze`, `skills/compare`, `skills/cx`, `skills/diverge`, `skills/plan`, `skills/qmd`, `skills/synthesize`, and `skills/treemd` are retained only as ignored local data so existing installations can keep using their old symlinks; this repository no longer tracks submodules or `.gitmodules`.
 
-The source and license records below are retained from the 2026-10-22 check. Each upstream project's applicable license continues to govern its files; using the CLI does not grant additional rights. Two skills (`ponytail-audit` and `ponytail-review`) share one source repository.
+The original source and license records below are retained from the 2026-10-22 check; they were not all rechecked during this migration. Each upstream project's applicable license continues to govern its files; using the CLI does not grant additional rights. Two skills (`ponytail-audit` and `ponytail-review`) share one source repository. The five former local copies now fetched from `wei840222/omni-skills` were originally sourced from ClawHub author `@ivangdavila` under MIT-0. Their selected historical commits reproduce the former complete skill directories byte for byte, including metadata; this changes fetching without upgrading those skill contents. The full commit references are recorded in `skills-lock.json`.
+
+`qmd`, `treemd`, and `cx` now use selected upstream skill versions rather than the former local adaptations. The old `cx` and `treemd` copies were authored/published by `@wei840222` through ClawHub under MIT-0; that attribution describes the earlier local versions, not the licenses of the replacement upstream repositories. The former local `qmd` was credited to `wei840222` under MIT. These historical source records remain here even though those local directories are no longer tracked. The root `LICENSE` files at the three new pinned revisions were checked on **2026-11-03**; all three declare MIT, as linked below.
 
 | Source repository | Repository URL | License |
 | :-- | :-- | :-- |
+| `qmd` | <https://github.com/wei840222/qmd> | MIT ([license at pinned revision](https://raw.githubusercontent.com/wei840222/qmd/1fb84fda3fe43063e7666d9e5e9cc95f6ba282c2/LICENSE)) |
+| `treemd` | <https://github.com/Epistates/treemd> | MIT ([license at pinned revision](https://raw.githubusercontent.com/Epistates/treemd/b8a273299a0210ce8c24eb3e32eab6cc366092d8/LICENSE)) |
+| `cx` | <https://github.com/ind-igo/cx> | MIT ([license at pinned revision](https://raw.githubusercontent.com/ind-igo/cx/f88d792a79025fff21290b2095e8041497ce6163/LICENSE)) |
+| `omni-skills` (`analyze`, `compare`, `diverge`, `plan`, `synthesize`) | <https://github.com/wei840222/omni-skills> | MIT-0; original ClawHub author `@ivangdavila` |
 | `mattpocock-skills` | <https://github.com/mattpocock/skills> | MIT, Copyright (c) 2026 Matt Pocock |
 | `i-have-adhd` | <https://github.com/ayghri/i-have-adhd> | MIT, Copyright (c) 2026 Ayoub Ghriss |
 | `kubernetes-skill` | <https://github.com/LukasNiessen/kubernetes-skill> | MIT-style, Copyright 2025 Lukas Niessen |

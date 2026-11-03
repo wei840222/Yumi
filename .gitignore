@@ -27,6 +27,17 @@ upstream/
 # claude.ai-synced skills are machine-local
 skills/synced/
 
+# Retired local source copies stay usable by old home symlinks, but the lock
+# owns their current installation and their contents are no longer tracked.
+skills/analyze/
+skills/compare/
+skills/cx/
+skills/diverge/
+skills/plan/
+skills/qmd/
+skills/synthesize/
+skills/treemd/
+
 # Machine-local values, build output, and local design and planning notes stay out of version control.
 local.yaml
 dist/

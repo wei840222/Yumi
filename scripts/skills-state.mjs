@@ -81,11 +81,12 @@ async function check(name, dir, expected, label) {
 
 const claude = join(process.env.CLAUDE_HOME || process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'skills');
 const codex = join(homedir(), '.agents', 'skills');
+const codexExceptions = new Set(['handoff', 'qmd']);
 for (const name of names) {
   const entry = lock.skills[name];
   await check(name, join(root, '.agents', 'skills', name), entry.computedHash, 'project lock');
   await check(name, join(claude, name), entry.computedHash, 'claude');
-  if (name !== 'handoff') await check(name, join(codex, name), entry.computedHash, 'codex');
+  if (!codexExceptions.has(name)) await check(name, join(codex, name), entry.computedHash, 'codex');
 }
 for (const dir of await readdir(join(root, 'skills'), { withFileTypes: true })) {
   if (!dir.isDirectory()) continue;
@@ -96,15 +97,17 @@ for (const dir of await readdir(join(root, 'skills'), { withFileTypes: true })) 
     if (error.code === 'ENOENT') continue;
     throw error;
   }
-  if (!safeName.test(name) || Object.hasOwn(lock.skills, name)) {
-    console.log(`FAIL  local skill name is unsafe or shadows the lock: ${name}`);
+  // Ignored historical local copies only keep old home symlinks working.
+  if (Object.hasOwn(lock.skills, name)) continue;
+  if (!safeName.test(name)) {
+    console.log(`FAIL  local skill name is unsafe: ${name}`);
     failures++;
     continue;
   }
   try {
     const expected = await folderHash(join(root, 'skills', name));
     await check(name, join(claude, name), expected, 'claude local');
-    if (name !== 'qmd') await check(name, join(codex, name), expected, 'codex local');
+    if (!codexExceptions.has(name)) await check(name, join(codex, name), expected, 'codex local');
   } catch (error) {
     failures++;
     console.log(`FAIL  local skill ${name}: ${error.message}`);

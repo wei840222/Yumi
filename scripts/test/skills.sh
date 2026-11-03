@@ -32,14 +32,19 @@ with tempfile.TemporaryDirectory() as tmp:
     # nopua also has a same-named Chinese root skill. Keep the original English
     # nested skill rather than allowing name-only discovery to replace it.
     assert entries['nopua']['skillPath'] == 'skills/nopua/SKILL.md'
-    local = {p.parent.name for p in (root/'skills').glob('*/SKILL.md')}
-    expected = [('./.agents/skills', 'claude-code', locked), ('./.agents/skills', 'codex', locked-{'handoff'}), ('./skills', 'claude-code', local), ('./skills', 'codex', local-{'qmd'})]
+    local = {p.parent.name for p in (root/'skills').glob('*/SKILL.md')} - locked
+    codex_exceptions = {'handoff', 'qmd'}
+    expected = [('./.agents/skills', 'claude-code', locked), ('./.agents/skills', 'codex', locked-codex_exceptions), ('./skills', 'claude-code', local), ('./skills', 'codex', local-codex_exceptions)]
     for row, (source, agent, names) in zip(rows[1:], expected):
         assert row[:3] == ['add', source, '--skill']
         assert set(row[3:row.index('-g')]) == names
         assert row[row.index('-g'):] == ['-g', '-a', agent, '--copy', '-y']
     print('PASS: global CLI installs only lock/source names and preserves Codex exceptions')
     assert not locked & local
+    tracked_paths = subprocess.check_output(['git', 'ls-files', 'skills/'], cwd=root, text=True).splitlines()
+    tracked_local = {Path(p).parts[1] for p in tracked_paths if len(Path(p).parts) == 3 and Path(p).name == 'SKILL.md'}
+    assert not locked & tracked_local
+    assert tracked_local == local
     documented = set(re.findall(r'^\| \*\*([^*]+)\*\*', (root/'README.md').read_text(), re.MULTILINE))
     assert locked | local | {'hindsight-coding-agent'} == documented
     print('PASS: lock and local skills have disjoint owners and match the documented inventory')

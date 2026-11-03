@@ -51,6 +51,9 @@ t "a clean install matches lock and local sources" says 'README skills table mat
 mkdir -p "$m/skills/synced/foo"
 cp "$m/skills/local/SKILL.md" "$m/skills/synced/foo/SKILL.md"
 t "nested synced folders are not treated as local source skills" test "$(exit_code)" = 0
+mkdir -p "$m/skills/remote"
+printf 'retired local copy; the lock owns this name\n' > "$m/skills/remote/SKILL.md"
+t "ignored retired local copies do not shadow locked sources" test "$(exit_code)" = 0
 rm -r "$CLAUDE_HOME/skills/local"
 ln -s "$m/skills/local" "$CLAUDE_HOME/skills/local"
 run_doctor

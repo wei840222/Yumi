@@ -41,6 +41,12 @@ for f in sorted(glob.glob(out + "/claude/agents/*.md")):
     keys = [l.split(":")[0] for l in parts[1].splitlines()] if len(parts) > 2 else []
     if keys != ["name", "description", "tools", "disallowedTools", "omitClaudeMd", "maxTurns"]:
         print(f"FAIL: {f}: frontmatter keys {keys}"); bad = 1
+for relative in ["claude/CLAUDE.md", "codex/AGENTS.md"]:
+    text = open(out + "/" + relative, encoding="utf-8").read()
+    # Upstream treemd skills can include TUI examples. The shared prompt must
+    # retain the agent's non-interactive invocation rule on both platforms.
+    if not all(rule in text for rule in ["When running `treemd` as an agent", "--query-help", "Never invoke it with only a file, directory, glob, or no arguments"]):
+        print(f"FAIL: {relative}: missing treemd non-interactive command rule"); bad = 1
 sys.exit(bad)
 PY
 

@@ -1,6 +1,14 @@
 {
   "version": 1,
   "skills": {
+    "analyze": {
+      "source": "wei840222/omni-skills",
+      "ref": "1738240307a4ee79ef42d524948246ef09dc9e7e",
+      "sourceType": "github",
+      "skillPath": "skills/analyze/SKILL.md",
+      "computedHash": "0bb71c7bc655fdaf8135f626b914dd430e37aadf370ff978472f4dc7350f9c4f",
+      "installMode": "copy"
+    },
     "architecture-diagram": {
       "source": "Cocoon-AI/architecture-diagram-generator",
       "ref": "4b9087d55268c79a935105439dbcd37b630fc3f3",
@@ -25,6 +33,22 @@
       "computedHash": "d3abb6e374ebbeb052b7e56eb4fc75ecace71ef89511b41f42019c174b6879f2",
       "installMode": "copy"
     },
+    "compare": {
+      "source": "wei840222/omni-skills",
+      "ref": "57a90e3a3df2b3b84dc093e6a84ffa17691db0dd",
+      "sourceType": "github",
+      "skillPath": "skills/compare/SKILL.md",
+      "computedHash": "6740f7c37e8f262cd5d3567458f4d3527f981eae6f40f9432d20537665eab599",
+      "installMode": "copy"
+    },
+    "cx": {
+      "source": "ind-igo/cx",
+      "ref": "f88d792a79025fff21290b2095e8041497ce6163",
+      "sourceType": "github",
+      "skillPath": "skills/cx/SKILL.md",
+      "computedHash": "822a9ba72a6f3dc4b4e10b2229ab54ecaf372b84d8e09c51f4110fc37e07d84c",
+      "installMode": "copy"
+    },
     "darwin-skill": {
       "source": "alchaincyf/darwin-skill",
       "ref": "8a8b66258e3c45d6ae4aea39719468c6428fcb0a",
@@ -39,6 +63,14 @@
       "sourceType": "github",
       "skillPath": "skills/defuddle/SKILL.md",
       "computedHash": "5ae2d9f2d5de3f27adb5b4d0a752c16be38f1a2d6316721a74ab721866d5fb2e",
+      "installMode": "copy"
+    },
+    "diverge": {
+      "source": "wei840222/omni-skills",
+      "ref": "1738240307a4ee79ef42d524948246ef09dc9e7e",
+      "sourceType": "github",
+      "skillPath": "skills/diverge/SKILL.md",
+      "computedHash": "36f2b08cc0f23ab70bca424a05545dd944562659ddf2d22f058ea5da67424f6c",
       "installMode": "copy"
     },
     "freud-skill": {
@@ -89,6 +121,14 @@
       "computedHash": "26c3316bf73e8bf9bf0bd3550988343d68ae1dea2c8bbd2fa81e3dfc3c9c287c",
       "installMode": "copy"
     },
+    "plan": {
+      "source": "wei840222/omni-skills",
+      "ref": "2978ac9412533178a5ccb81f0da5082ce213c465",
+      "sourceType": "github",
+      "skillPath": "skills/plan/SKILL.md",
+      "computedHash": "a7c463e59c1dcc2c380e3c656a904672d2f68443f4e48101333905216864d53b",
+      "installMode": "copy"
+    },
     "ponytail-audit": {
       "source": "DietrichGebert/ponytail",
       "ref": "09c434ab73ca43761c5d8b0c5d341926c2fba710",
@@ -113,12 +153,36 @@
       "computedHash": "f2f84766985065e9fc34713599d3d57472d10f2aba8c51b1f8299f73cae30d78",
       "installMode": "copy"
     },
+    "qmd": {
+      "source": "wei840222/qmd",
+      "ref": "1fb84fda3fe43063e7666d9e5e9cc95f6ba282c2",
+      "sourceType": "github",
+      "skillPath": "skills/qmd/SKILL.md",
+      "computedHash": "b6449da57bb0a1dc292ec15d54ee4ecf0474e284128c3e229b1000fc2da7047f",
+      "installMode": "copy"
+    },
     "speak-human-tw": {
       "source": "Raymondhou0917/speak-human-tw",
       "ref": "7a4d9b9044a32104cdb7299c8d1a3b5bf2a88b88",
       "sourceType": "github",
       "skillPath": "SKILL.md",
       "computedHash": "76d1af29f16b5dc8e27c767c4d91417b899ba3f43e850fa56d44c2c6eb15a9e6",
+      "installMode": "copy"
+    },
+    "synthesize": {
+      "source": "wei840222/omni-skills",
+      "ref": "1738240307a4ee79ef42d524948246ef09dc9e7e",
+      "sourceType": "github",
+      "skillPath": "skills/synthesize/SKILL.md",
+      "computedHash": "f5ac69114b51a0af42153526f833c0f9426d8101b59fd1c6fadba1bf68a140b0",
+      "installMode": "copy"
+    },
+    "treemd": {
+      "source": "Epistates/treemd",
+      "ref": "b8a273299a0210ce8c24eb3e32eab6cc366092d8",
+      "sourceType": "github",
+      "skillPath": "skills/treemd/SKILL.md",
+      "computedHash": "5199d5cef8d1f1f32b7c45cf5e92430d0076d33bf117a8f4314423bf00c90216",
       "installMode": "copy"
     },
     "use-modern-go": {
