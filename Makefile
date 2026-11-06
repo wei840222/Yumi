@@ -3,8 +3,8 @@ SHELL := /usr/bin/env bash
 
 .PHONY: help build install restore doctor skills-restore skills-install skills-list handoff hygiene drift test
 
-# Keep the experimental restore interface stable. All writes to skills are
-# delegated to the upstream CLI; no Yumi downloader or skill manifest is used.
+# Keep the experimental restore interface stable. The native CLI owns all
+# skill writes: project copies, shared global content and per-agent links.
 SKILLS = DISABLE_TELEMETRY=1 npx --yes skills@1.7.6
 EXTERNAL_SKILLS = $(shell node scripts/skills-state.mjs --names)
 # Retired local copies may remain for existing home symlinks. The lock owns
@@ -21,19 +21,19 @@ build: ## Render dist/ from src/ with gomplate
 install: build ## Install prompts/agents only (use ARGS=--dry-run to preview)
 	@scripts/install.sh $(ARGS)
 
-doctor: ## Read-only health check of renders, lock hashes and global skill copies
+doctor: ## Read-only health check of renders, skill hashes and shared links
 	@scripts/doctor.sh $(ARGS)
 
 skills-restore: ## Restore external project skills from the committed lock
 	@node scripts/skills-state.mjs --names >/dev/null
 	@$(SKILLS) experimental_install --frozen-lockfile --force
 
-skills-install: skills-restore ## Copy locked external and local skills to global agent homes
+skills-install: skills-restore ## Install shared global skills and Claude links (copy platform exceptions)
 	@test -n "$(EXTERNAL_SKILLS)" && test -n "$(LOCAL_SKILLS)"
-	@$(SKILLS) add ./.agents/skills --skill $(EXTERNAL_SKILLS) -g -a claude-code --copy -y
-	@$(SKILLS) add ./.agents/skills --skill $(filter-out $(CODEX_SKILL_EXCEPTIONS),$(EXTERNAL_SKILLS)) -g -a codex --copy -y
-	@$(SKILLS) add ./skills --skill $(LOCAL_SKILLS) -g -a claude-code --copy -y
-	@$(SKILLS) add ./skills --skill $(filter-out $(CODEX_SKILL_EXCEPTIONS),$(LOCAL_SKILLS)) -g -a codex --copy -y
+	@if [ -n "$(filter-out $(CODEX_SKILL_EXCEPTIONS),$(EXTERNAL_SKILLS))" ]; then $(SKILLS) add ./.agents/skills --skill $(filter-out $(CODEX_SKILL_EXCEPTIONS),$(EXTERNAL_SKILLS)) -g -a codex claude-code -y; fi
+	@if [ -n "$(filter $(CODEX_SKILL_EXCEPTIONS),$(EXTERNAL_SKILLS))" ]; then $(SKILLS) add ./.agents/skills --skill $(filter $(CODEX_SKILL_EXCEPTIONS),$(EXTERNAL_SKILLS)) -g -a claude-code --copy -y; fi
+	@if [ -n "$(filter-out $(CODEX_SKILL_EXCEPTIONS),$(LOCAL_SKILLS))" ]; then $(SKILLS) add ./skills --skill $(filter-out $(CODEX_SKILL_EXCEPTIONS),$(LOCAL_SKILLS)) -g -a codex claude-code -y; fi
+	@if [ -n "$(filter $(CODEX_SKILL_EXCEPTIONS),$(LOCAL_SKILLS))" ]; then $(SKILLS) add ./skills --skill $(filter $(CODEX_SKILL_EXCEPTIONS),$(LOCAL_SKILLS)) -g -a claude-code --copy -y; fi
 
 skills-list: ## List global skills using the native CLI
 	@$(SKILLS) list -g

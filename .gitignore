@@ -1,6 +1,7 @@
 *
 !.gitignore
 !README.md
+!AGENTS.md
 !Makefile
 !skills-lock.json
 !local.example.yaml

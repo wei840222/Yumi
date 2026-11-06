@@ -21,7 +21,7 @@
 
 ## 📖 簡介
 
-本專案是 **Yumi** 這套 AI Agent 設定的**唯一來源**，同時支援 [Claude Code](https://claude.com/claude-code) 與 [Codex](https://developers.openai.com/codex)：主提示（`CLAUDE.md`／`AGENTS.md`）與子代理（`gate`、`librarian`）只維護一份，由腳本渲染並安裝到 `~/.claude` 與 `~/.codex`；技能（skills）則交由 [vercel-labs/skills](https://github.com/vercel-labs/skills) 原生 CLI 管理。
+本專案是 **Yumi** 這套 AI Agent 設定的**唯一來源**，同時支援 [Claude Code](https://claude.com/claude-code) 與 [Codex](https://developers.openai.com/codex)：主提示（`CLAUDE.md`／`AGENTS.md`）與子代理（`gate`、`librarian`）只維護一份，由腳本渲染並安裝到 `~/.claude` 與 `~/.codex`；技能（skills）則交由 [vercel-labs/skills](https://github.com/vercel-labs/skills) 原生 CLI 管理。兩平台共用的技能在 `~/.agents/skills/` 各存一份實體內容，Codex 直接讀取，Claude Code 透過個別技能的 symlink 讀取同一份內容。
 
 透過內建的 **Yumi** 角色人設、嚴格的決策層級、清晰的脈絡邊界，以及豐富的擴充技能模組庫，讓你在享受生動對話體驗的同時，讓人格表達與可驗證的工程紀律各自發揮作用。
 
@@ -86,6 +86,7 @@
 
 ```text
 .
+├── AGENTS.md                 # 本 repo 的代理維護指引；不是渲染到使用者家目錄的全域主提示
 ├── Makefile                  # build、install、doctor、handoff 等入口（run `make help`）
 ├── skills-lock.json          # 原生 skills CLI 產生：63 個外部 skills 的完整 commit SHA 與內容雜湊
 ├── local.example.yaml        # 個人值的通用預設；複製成 local.yaml 後填入自己的值
@@ -108,8 +109,11 @@
 | :-- | :-- | :-- | :-- |
 | 主提示 | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | 複製渲染結果 |
 | 子代理 | `~/.claude/agents/*.md` | `~/.codex/agents/*.toml` | 複製渲染結果 |
-| skills | `~/.claude/skills/<name>`（或 `$CLAUDE_CONFIG_DIR/skills/<name>`） | `~/.agents/skills/<name>` | 原生 CLI 全域安裝，`--copy` |
+| 共用 skills（67 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 原生 CLI 全域安裝，採預設 symlink 模式 |
+| `qmd`／`handoff` 例外 | `~/.claude/skills/<name>` 實體副本 | 保留 `~/.codex/skills/<name>` 客製版 | 只對 Claude Code 使用原生 CLI `--copy` |
 | 設定檔 | `settings.json` | `config.toml` | **不寫入**；只比對並交給 `make handoff` |
+
+Claude Code 設定 `CLAUDE_CONFIG_DIR` 時，表中的 Claude skills 路徑改為 `$CLAUDE_CONFIG_DIR/skills/<name>`。`~/.claude/skills/`（或自訂位置的 `skills/`）本身保留為實體目錄，只連結共用技能的子目錄，讓例外技能與其他來源繼續共存。Codex 的個人技能目錄與 symlink 支援見[官方說明](https://learn.chatgpt.com/docs/build-skills)，Claude Code 的個人技能位置與個別技能連結見[官方說明](https://code.claude.com/docs/en/skills#choose-where-skills-load)。
 
 ---
 
@@ -128,7 +132,7 @@
 | **codegraph** | 本機安裝 | 以預先建好的本機程式碼圖譜回答程式碼問題：符號來源、呼叫路徑、變更影響與受影響測試。 |
 | **compare** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 加權準則、研究對等檢查與信心水準的多選項比較。 |
 | **cx** | [ind-igo/cx](https://github.com/ind-igo/cx)（CLI 釘選） | 語意化程式碼導航工具 (`cx` CLI)，在閱讀大檔前快速探索符號定義、呼叫鏈與參照。 |
-| **darwin-skill** | [alchaincyf/darwin-skill](https://github.com/alchaincyf/darwin-skill)（CLI 釘選） | 自動優化其他 skill 的工具（九維度評分、驗證閘門、人工檢查點）；**會修改 `SKILL.md`**；全域安裝使用副本，若要保留修改，需明確帶回對應的來源或工作副本。 |
+| **darwin-skill** | [alchaincyf/darwin-skill](https://github.com/alchaincyf/darwin-skill)（CLI 釘選） | 自動優化其他 skill 的工具（九維度評分、驗證閘門、人工檢查點）；**會修改 `SKILL.md`**；兩平台共用全域實體內容，修改會同時影響兩者，若要保留修改，需明確帶回對應的來源或工作副本。 |
 | **defuddle** | [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills)（CLI 釘選） | 使用 Defuddle CLI 從網頁中擷取乾淨的 Markdown 內文，去除導航欄與干擾元素。 |
 | **diverge** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 先從多個觀點評估複雜問題，再整合為有理由的結論。 |
 | **freud-skill** | [alchaincyf/freud-skill](https://github.com/alchaincyf/freud-skill)（CLI 釘選） | 為 AI 做認知調優：處理複雜任務前的「認知準備」，以及用精神分析手法診斷 prompt／skill 的衝突與隱含規則。 |
@@ -213,7 +217,7 @@ Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0
 將下列整行貼到 Claude Code 或 Codex，讓代理帶你完成兩個平台的安裝與設定；提示安裝與 skills 安裝分開執行，過程中會請你確認全域 skills 的覆寫範圍、個人值與設定檔變更：
 
 ```text
-請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code 與 Codex 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示與子代理安裝範圍後再安裝；先用 make skills-restore 還原專案技能，再檢查並備份全域同名 skills、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後才執行 make skills-install，不做整目錄清除；接著用 make drift P=claude 與 P=codex 比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；最後執行 make doctor 與 make hygiene，回報結果、備份位置及仍需我完成的步驟。
+請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code 與 Codex 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示與子代理安裝範圍後再安裝；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後執行 make skills-install，讓 67 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd/handoff 僅安裝 Claude 實體副本並保留 Codex 客製版；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude 與 P=codex 比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
 ```
 
 ### 1. 取得與準備
@@ -239,19 +243,35 @@ make install ARGS=--require-local   # 只複製提示與子代理；既有目標
 
 `make install` 只動 `dist/` 的提示與子代理；`settings.json`、`config.toml`、憑證、history、sessions、所有 skills 與 `~/.agents` 一律不碰。請從固定路徑安裝；install 預設會拒絕暫時的 Orca worktree，測試時才以 `--allow-ephemeral` 明確略過。
 
+<a id="skills-installation"></a>
+
 ### 3. 還原並安裝 skills
 
 ```bash
 make skills-restore            # 只重建專案 .agents/skills/，不寫入全域 agent 目錄
 # 檢查並備份全域同名項目與既有客製化 skills，確認覆寫範圍後再執行：
-make skills-install            # 還原專案技能，再以原生 CLI --copy 安裝全域副本
+make skills-install            # 還原專案技能，再安裝共用實體內容與 Claude 個別 symlink
 ```
 
-`make skills-restore` 執行 `npx --yes skills@1.7.6 experimental_install --frozen-lockfile --force`，從 lock 中每個來源的完整 commit SHA 還原外部技能。使用 frozen 模式時不允許更新 lock；有效 lock 在還原後保持逐位元組不變，還原流程不會自動換成上游最新版。這個步驟會重建本機 `.agents/skills/`，請不要直接在下載目錄保留未備份的修改。
+`make skills-restore` 執行 `npx --yes skills@1.7.6 experimental_install --frozen-lockfile --force`，從 lock 中每個來源的完整 commit SHA 還原外部技能。專案 lock 的 `installMode: copy` 讓 `.agents/skills/` 保留獨立的還原內容；這與全域安裝使用預設 symlink 模式是兩個不同層次。使用 frozen 模式時不允許更新 lock；有效 lock 在還原後保持逐位元組不變，還原流程不會自動換成上游最新版。這個步驟會重建本機 `.agents/skills/`，請不要直接在下載目錄保留未備份的修改。
 
-`make skills-install` 先還原外部技能，再用原生 `add` 安裝兩組本機來源：`.agents/skills/` 與 `skills/`。外部技能名稱明確取自 lock，不會把下載目錄殘留的其他技能一併發布；本地清單取直接包含 `SKILL.md` 且未列於 lock 的 `skills/` 子目錄，忽略已由 lock 管理、僅為舊連結保留的實體目錄；測試另確認這份清單與 Git 追蹤的本地來源一致。Claude Code 安裝完整清單；Codex 的**全域安裝**排除 `handoff` 與 `qmd`（不論來源分類），保留既有客製化版本。原生 CLI 的 Codex 全域位置是 `~/.agents/skills`，Claude Code 是 `~/.claude/skills`（設定 `CLAUDE_CONFIG_DIR` 時使用該目錄）。專案 `.agents/skills/handoff` 與 `.agents/skills/qmd` 仍存在，會在 Yumi 專案內被發現；這項例外只保護 Codex 的全域客製化版本，不表示專案範圍停用。
+`make skills-install` 先還原外部技能，再用原生 `add` 安裝兩組本機來源：`.agents/skills/` 與 `skills/`。外部技能名稱明確取自 lock，不會把下載目錄殘留的其他技能一併安裝；本地清單取直接包含 `SKILL.md` 且未列於 lock 的 `skills/` 子目錄，忽略已由 lock 管理、僅為舊連結保留的實體目錄；測試另確認這份清單與 Git 追蹤的本地來源一致。
 
-skills 安裝會複製並可能覆寫同名全域項目，**沒有 Yumi 的 dry-run、備份或自動 rollback 保證**。啟用前先檢查並自行備份目標；舊 `~/.codex/skills` 可能與新 `~/.agents/skills` 重複，只移除已核對且過時的 Yumi 管理項目，不能整批刪除。`qmd`／`handoff` 的 Codex 客製化內容與 Hindsight 安裝維持原樣。Addy 外掛改為下述原生技能安裝；其他外掛與 hooks 設定保留。`make restore` 仍可讀取舊 installer 的合法 skills 備份，但不能回復原生 CLI 的安裝。
+共用的 **67 項**（61 項外部、6 項本地）以 `-g -a codex claude-code -y` 安裝，省略 `--copy`，由原生 CLI 在 `~/.agents/skills/<name>` 寫入實體內容，並建立 Claude Code 的個別 symlink。全域實體內容是從來源安裝出的副本，並非指回本 repo 的連結；更動 repo 不會即時改變全域安裝。兩平台讀取同一份全域內容，因此直接修改全域技能會同時影響兩者，且重新安裝時可能被覆寫。
+
+```text
+來源（repo）                        全域安裝
+.agents/skills/<external>/ ──┐
+                            ├── ~/.agents/skills/<name>/       # 原生 CLI 寫入的共用實體目錄，Codex 直接讀取
+skills/<local>/ ─────────────┘          ↑
+                               ~/.claude/skills/<name>         # Claude 個別 symlink
+```
+
+`handoff` 與 `qmd` 不進入共用全域清單（不論來源分類），另以 `-g -a claude-code --copy -y` 安裝成 Claude Code 的實體副本；Codex 的 `~/.codex/skills/` 客製版保持原樣。專案 `.agents/skills/handoff` 與 `.agents/skills/qmd` 仍存在，會在 Yumi 專案內被發現；這項例外只保護 Codex 的全域客製化版本，不表示專案範圍停用。若新技能需要平台差異，應明確定義例外與驗證規則，不直接修改共用內容的上游 frontmatter。
+
+skills 安裝可能覆寫 `~/.agents/skills/` 與 Claude skills 目錄的同名項目，**沒有 Yumi 的 dry-run、備份或自動 rollback 保證**。啟用前先檢查並自行備份目標；舊 `~/.codex/skills` 可能與 `~/.agents/skills` 重複，只移除已核對且過時的 Yumi 管理項目，不能整批刪除。Claude skills 根目錄保留為實體目錄，只替換管理清單中的個別項目。`qmd`／`handoff` 的 Codex 客製化內容、Hindsight、`.system`、`synced` 與其他來源的技能維持原樣。Addy 外掛改為下述原生技能安裝；其他外掛與 hooks 設定保留。`make restore` 仍可讀取舊 installer 的合法 skills 備份，但不能回復原生 CLI 的安裝。
+
+`make doctor` 會核對專案還原內容、共用全域實體目錄、Claude symlink 的目標與內容雜湊，並確認例外技能是 Claude 的實體副本。原生 CLI 若無法建立連結而退回複製，或連到其他同內容位置，仍會被 doctor 判定失敗；內容相同不代表符合共用安裝結構。共用技能的修正應回到 repo 的本地來源或外部 lock 更新流程，再重新安裝。
 
 repository 的安裝步驟不會自行卸載外掛；既有使用者啟用前仍需檢查其設定與備份。本機已在完成原生安裝、確認沒有舊連結後移除 `upstream/`；已遷移的本地技能目錄仍是忽略追蹤的歷史資料。
 
@@ -261,7 +281,7 @@ Claude Code 與 Codex 都改用原生 CLI 安裝全部 25 個 Addy skills，固�
 
 技能選用仍遵守 Yumi 規則：`using-agent-skills`、`interview-me`、`doubt-driven-development` 只在使用者明確點名時套用；變更審查優先用 `ponytail-review`，整個 repo 的健康檢查用 `ponytail-audit`，需要獨立審查時依委派規則使用 `gate`。安裝上游工作流程不會額外啟用自動委派、品質強制機制或放寬授權。
 
-原生 CLI 只複製各 skill 的資料夾。Addy 有 11 個技能會連到 repo 根目錄的七個共用 `references/` 檔案，這些檔案不在原生安裝內容內；跨技能及 `agents/` 的相對連結也可能沒有對應檔案。Yumi 的共用提示採用讀取時回查：先從原生 CLI 全域 lock 的 `sourceUrl` 找到本機來源，再往上找 Yumi 的 `skills-lock.json`，依該項的 `skillPath` 與完整 `ref` 解析相對路徑，只讀取**相同 commit** 的上游檔案。跨技能指引優先使用目前已安裝的同名技能。
+原生 CLI 安裝的內容僅限各 skill 的資料夾。Addy 有 11 個技能會連到 repo 根目錄的七個共用 `references/` 檔案，這些檔案不在原生安裝內容內；跨技能及 `agents/` 的相對連結也可能沒有對應檔案。Yumi 的共用提示採用讀取時回查：先從原生 CLI 全域 lock 的 `sourceUrl` 找到本機來源，再往上找 Yumi 的 `skills-lock.json`，依該項的 `skillPath` 與完整 `ref` 解析相對路徑，只讀取**相同 commit** 的上游檔案。跨技能指引優先使用目前已安裝的同名技能。
 
 這項缺檔回查需要網路；網路不可用時應回報缺少的參考，不把它當成已讀取。技能本體保持上游原樣與 lock hash，不額外修改 payload 或依賴另一套 downloader；重建依據仍是原生 lock。QMD 前述指向 repo 外 `README.md` 的連結也有同樣的安裝範圍限制。
 
@@ -284,6 +304,8 @@ make handoff P=claude           # 啟動 claude，帶入「接手完成設定檔
 
 agent 會先讀差異報告，逐項提案，**每次寫入前都先問你**。
 
+<a id="maintenance"></a>
+
 ### 5. 日常維護
 
 ```bash
@@ -293,14 +315,14 @@ make skills-list               # 使用原生 CLI 列出全域已安裝 skills
 make hygiene                    # 確認 tracked 檔案與範例 build 不含個人值
 ```
 
-改完 `src/` 或 `local.yaml` 後執行 `make build && make install`；改完 `skills/` 內容後，要重新執行 `make skills-install` 才會更新全域副本。舊的 `update-upstream` 流程已停用；更新外部技能時先審查上游的目標 commit，再用完整 SHA 更新原生 lock：
+改完 `src/` 或 `local.yaml` 後執行 `make build && make install`；全域主提示的規則維護在 `src/prompt/`，不要修改 `dist/` 的產出來取代來源。改完 `skills/` 內容後，要重新執行 `make skills-install` 才會更新共用全域實體內容，Claude 的個別 symlink 隨即讀取更新後的內容。舊的 `update-upstream` 流程已停用；更新外部技能時先審查上游的目標 commit，再用完整 SHA 更新原生 lock：
 
 ```bash
 npx --yes skills@1.7.6 add owner/repo#NEW_FULL_COMMIT_SHA --skill SKILL_NAME -a codex --copy -y
 make skills-install
 ```
 
-把 `NEW_FULL_COMMIT_SHA` 與 `SKILL_NAME` 換成已審查的完整 SHA 與技能名稱。第一行在專案範圍更新 `.agents/skills/` 與 `skills-lock.json`；檢查 lock diff 與技能內容後，再套用全域副本。不要用未釘選的 `add owner/repo` 或直接套用批次 update 取代此流程。
+把 `NEW_FULL_COMMIT_SHA` 與 `SKILL_NAME` 換成已審查的完整 SHA 與技能名稱。第一行保留專案範圍的 `--copy`，更新 `.agents/skills/` 與 `skills-lock.json`；檢查 lock diff 與技能內容後，再套用全域共用安裝及例外副本。不要用未釘選的 `add owner/repo` 或直接套用批次 update 取代此流程。
 
 同一 repo 可能有多個同名技能，更新時也要保留 lock 的 `skillPath`。例如本專案的 `nopua` 使用英文的 `skills/nopua/SKILL.md`，不是中文的根目錄版本；應指定 `wuji-labs/nopua/skills/nopua#NEW_FULL_COMMIT_SHA`，避免只用 `--skill nopua` 選錯來源。
 

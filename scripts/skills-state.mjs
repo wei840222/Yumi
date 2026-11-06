@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Read-only validation for skills@1.7.6. Installation stays with the native CLI.
+// Read-only validation of pinned sources, shared content and agent links.
 import { createHash } from 'node:crypto';
-import { lstat, readFile, readdir } from 'node:fs/promises';
+import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,11 +82,29 @@ async function check(name, dir, expected, label) {
 const claude = join(process.env.CLAUDE_HOME || process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'skills');
 const codex = join(homedir(), '.agents', 'skills');
 const codexExceptions = new Set(['handoff', 'qmd']);
+
+async function checkSharedLink(name, label) {
+  const target = join(codex, name);
+  const link = join(claude, name);
+  try {
+    if (!(await lstat(link)).isSymbolicLink() || await realpath(link) !== await realpath(target)) {
+      throw new Error('wrong link type or target');
+    }
+    console.log(`ok    skill ${name} (${label}): links to the shared skill`);
+  } catch (error) {
+    failures++;
+    console.log(`FAIL  skill ${name} (${label}): expected a symlink to the shared skill: ${target} (${error.code || error.message})`);
+  }
+}
+
 for (const name of names) {
   const entry = lock.skills[name];
   await check(name, join(root, '.agents', 'skills', name), entry.computedHash, 'project lock');
-  await check(name, join(claude, name), entry.computedHash, 'claude');
-  if (!codexExceptions.has(name)) await check(name, join(codex, name), entry.computedHash, 'codex');
+  if (codexExceptions.has(name)) await check(name, join(claude, name), entry.computedHash, 'claude');
+  else {
+    await check(name, join(codex, name), entry.computedHash, 'codex');
+    await checkSharedLink(name, 'claude');
+  }
 }
 for (const dir of await readdir(join(root, 'skills'), { withFileTypes: true })) {
   if (!dir.isDirectory()) continue;
@@ -106,8 +124,11 @@ for (const dir of await readdir(join(root, 'skills'), { withFileTypes: true })) 
   }
   try {
     const expected = await folderHash(join(root, 'skills', name));
-    await check(name, join(claude, name), expected, 'claude local');
-    if (!codexExceptions.has(name)) await check(name, join(codex, name), expected, 'codex local');
+    if (codexExceptions.has(name)) await check(name, join(claude, name), expected, 'claude local');
+    else {
+      await check(name, join(codex, name), expected, 'codex local');
+      await checkSharedLink(name, 'claude local');
+    }
   } catch (error) {
     failures++;
     console.log(`FAIL  local skill ${name}: ${error.message}`);

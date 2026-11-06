@@ -77,7 +77,7 @@ if [ -d "$fresh" ]; then
   done
 fi
 
-# --- skills: read-only schema, pinned source, restored content and global copies
+# --- skills: pinned sources, real shared content, Claude links and copy exceptions
 if command -v node >/dev/null 2>&1; then
   if ! node "$root/scripts/skills-state.mjs"; then fails=$((fails + 1)); fi
 fi
