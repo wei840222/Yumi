@@ -19,13 +19,15 @@ with tempfile.TemporaryDirectory() as tmp:
     calls = tmp / 'calls.jsonl'
     stub = tmp / 'cli.py'
     stub.write_text('import json, os, sys\nwith open(os.environ["SKILLS_CALLS"], "a") as f: f.write(json.dumps(sys.argv[1:])+"\\n")\n')
-    env = dict(os.environ, SKILLS_CALLS=str(calls))
+    env = dict(os.environ, SKILLS_CALLS=str(calls), HOME=str(tmp/'home'),
+               CLAUDE_HOME=str(tmp/'home/.claude'), CLAUDE_CONFIG_DIR=str(tmp/'home/.claude'),
+               CODEX_HOME=str(tmp/'home/.codex'), XDG_STATE_HOME=str(tmp/'state'))
     args = ['make', '--no-print-directory', 'skills-install', f'SKILLS=python3 {stub}']
     result = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     rows = [json.loads(line) for line in calls.read_text().splitlines()]
     assert rows[0] == ['experimental_install', '--frozen-lockfile', '--force']
-    assert len(rows) == 5
+    assert len(rows) == 4
     print('PASS: restore uses frozen lock and force before any global CLI calls')
     entries = json.loads((root/'skills-lock.json').read_text())['skills']
     locked = set(entries)
@@ -34,12 +36,14 @@ with tempfile.TemporaryDirectory() as tmp:
     assert entries['nopua']['skillPath'] == 'skills/nopua/SKILL.md'
     local = {p.parent.name for p in (root/'skills').glob('*/SKILL.md')} - locked
     codex_exceptions = {'handoff', 'qmd'}
-    expected = [('./.agents/skills', 'claude-code', locked), ('./.agents/skills', 'codex', locked-codex_exceptions), ('./skills', 'claude-code', local), ('./skills', 'codex', local-codex_exceptions)]
-    for row, (source, agent, names) in zip(rows[1:], expected):
+    expected = [('./.agents/skills', locked-codex_exceptions, ['-g', '-a', 'codex', 'claude-code', '-y']),
+                ('./.agents/skills', locked & codex_exceptions, ['-g', '-a', 'claude-code', '--copy', '-y']),
+                ('./skills', local-codex_exceptions, ['-g', '-a', 'codex', 'claude-code', '-y'])]
+    for row, (source, names, options) in zip(rows[1:], expected):
         assert row[:3] == ['add', source, '--skill']
         assert set(row[3:row.index('-g')]) == names
-        assert row[row.index('-g'):] == ['-g', '-a', agent, '--copy', '-y']
-    print('PASS: global CLI installs only lock/source names and preserves Codex exceptions')
+        assert row[row.index('-g'):] == options
+    print('PASS: global CLI shares canonical skills and copies only Claude-specific exceptions')
     assert not locked & local
     tracked_paths = subprocess.check_output(['git', 'ls-files', 'skills/'], cwd=root, text=True).splitlines()
     tracked_local = {Path(p).parts[1] for p in tracked_paths if len(Path(p).parts) == 3 and Path(p).name == 'SKILL.md'}

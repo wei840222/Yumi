@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline doctor tests: isolated renders, a tiny lock, skill copies and defects.
+# Offline doctor tests: isolated renders, a tiny lock, shared skills and defects.
 # shellcheck disable=SC2329
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -30,21 +30,22 @@ git -C "$m" init -q
 git -C "$m" add README.md skills-lock.json skills scripts src platforms local.example.yaml
 "$m/scripts/build.sh" >/dev/null 2>&1
 "$m/scripts/install.sh" >/dev/null 2>&1
-copy_skills() {
+link_skills() {
   mkdir -p "$CLAUDE_HOME/skills" "$HOME/.agents/skills"
-  cp -r "$m/.agents/skills/remote" "$CLAUDE_HOME/skills/"
+  rm -rf "$CLAUDE_HOME/skills/remote" "$CLAUDE_HOME/skills/local" "$HOME/.agents/skills/remote" "$HOME/.agents/skills/local"
   cp -r "$m/.agents/skills/remote" "$HOME/.agents/skills/"
-  cp -r "$m/skills/local" "$CLAUDE_HOME/skills/"
   cp -r "$m/skills/local" "$HOME/.agents/skills/"
+  ln -s "$HOME/.agents/skills/remote" "$CLAUDE_HOME/skills/remote"
+  ln -s '../../.agents/skills/local' "$CLAUDE_HOME/skills/local"
 }
-copy_skills
+link_skills
 status=0
 t() { local d=$1; shift; if "$@"; then pass "$d"; else printf 'FAIL: %s\n' "$d"; status=1; fi; }
 run_doctor() { "$m/scripts/doctor.sh" > "$tmp/out" 2>&1 || true; }
 exit_code() { local rc=0; "$m/scripts/doctor.sh" >/dev/null 2>&1 || rc=$?; echo "$rc"; }
 says() { grep -qE -- "$1" "$tmp/out"; }
 reinstall() { "$m/scripts/install.sh" >/dev/null 2>&1; }
-snapshot() { find "$HOME" "$m/dist" "$m/skills" "$m/.agents" -type f -exec sha256sum {} + | sort; sha256sum "$m/skills-lock.json"; }
+snapshot() { find "$HOME" "$m/dist" "$m/skills" "$m/.agents" -printf '%y %p %l\n' | sort; find "$HOME" "$m/dist" "$m/skills" "$m/.agents" -type f -exec sha256sum {} + | sort; sha256sum "$m/skills-lock.json"; }
 run_doctor
 t "a clean install exits 0" test "$(exit_code)" = 0
 t "a clean install matches lock and local sources" says 'README skills table matches the lock and local sources'
@@ -54,12 +55,24 @@ t "nested synced folders are not treated as local source skills" test "$(exit_co
 mkdir -p "$m/skills/remote"
 printf 'retired local copy; the lock owns this name\n' > "$m/skills/remote/SKILL.md"
 t "ignored retired local copies do not shadow locked sources" test "$(exit_code)" = 0
-rm -r "$CLAUDE_HOME/skills/local"
+rm "$CLAUDE_HOME/skills/local"
 ln -s "$m/skills/local" "$CLAUDE_HOME/skills/local"
 run_doctor
-t "legacy skill root symlinks do not pass copy validation" says 'expected a real skill directory:'
+t "a link to identical repo content does not pass shared target validation" says 'expected a symlink to the shared skill:'
 rm "$CLAUDE_HOME/skills/local"
-copy_skills
+cp -r "$m/skills/local" "$CLAUDE_HOME/skills/"
+run_doctor
+t "a duplicate Claude copy fails even when its content matches" says 'expected a symlink to the shared skill:'
+rm -r "$CLAUDE_HOME/skills/local"
+ln -s "$tmp/missing" "$CLAUDE_HOME/skills/local"
+run_doctor
+t "a dangling Claude link fails shared target validation" says 'expected a symlink to the shared skill:'
+link_skills
+rm -r "$HOME/.agents/skills/local"
+ln -s "$m/skills/local" "$HOME/.agents/skills/local"
+run_doctor
+t "the shared skill must be a real directory" says 'expected a real skill directory:'
+link_skills
 before=$(snapshot); run_doctor
 t "doctor writes neither homes, skill sources, lock nor dist" test "$(snapshot)" = "$before"
 echo tampered >> "$CLAUDE_HOME/CLAUDE.md"; run_doctor
@@ -71,15 +84,15 @@ t "missing agent is reported" says 'installed: claude agent gate.md is missing'
 reinstall
 rm -r "$HOME/.agents/skills/remote"; run_doctor
 t "missing native Codex skill is reported" says 'skill remote \(codex\): not installed'
-copy_skills
+link_skills
 echo tampered >> "$m/.agents/skills/remote/SKILL.md"; run_doctor
 t "edited downloaded skill fails lock hash" says 'skill remote \(project lock\): content differs'
 sed -i '$d' "$m/.agents/skills/remote/SKILL.md"
 echo extra > "$CLAUDE_HOME/skills/remote/extra.txt"; run_doctor
-t "added installed files fail the content hash" says 'skill remote \(claude\): content differs'
+t "added shared files fail the content hash" says 'skill remote \(codex\): content differs'
 rm "$CLAUDE_HOME/skills/remote/extra.txt"
 echo changed >> "$m/skills/local/SKILL.md"; run_doctor
-t "local source changes require refreshing global copies" says 'skill local \(claude local\): content differs'
+t "local source changes require refreshing shared content" says 'skill local \(codex local\): content differs'
 sed -i '$d' "$m/skills/local/SKILL.md"
 python3 -I - "$m/skills-lock.json" <<'PYCODE'
 import json, pathlib, sys
