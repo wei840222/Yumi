@@ -9,6 +9,13 @@ features:
   bifrost: false
   # Include the Gitea / tea rules and the Gitea standing-authorization lines.
   gitea: false
+  # Include the workflow for sending a PR to a reviewer agent through the OpenClaw CLI (needs features.gitea).
+  review_agent: false
+
+review_agent:
+  name: Reviewer
+  gitea_user: reviewer-user   # the reviewer agent's Gitea account
+  openclaw_agent: main        # --agent id passed to `openclaw agent`
 
 gitea:
   host: git.example.com

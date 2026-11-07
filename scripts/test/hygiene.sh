@@ -14,7 +14,8 @@ git init -q "$tmp/repo"
 # The fixture's personal values are invented; the scan learns them from local.yaml,
 # exactly as it learns the maintainer's real ones.
 cat > "$tmp/repo/local.yaml" <<'YAML'
-features: {bifrost: false, gitea: false}
+features: {bifrost: false, gitea: false, review_agent: false}
+review_agent: {name: Rev, gitea_user: ghost-reviewer, openclaw_agent: sidecar}
 gitea: {host: git.leaky-example.net, user: fixture-user, org: leaky-org, login: fixture-user@leaky-org, default_login: ghost-login@leaky-org, default_login_owner: ghost}
 hindsight: {url: "https://mem.leaky-example.net/", bank: yumi}
 bifrost: {url: "https://llm.leaky-example.net/mcp"}
@@ -37,6 +38,10 @@ printf 'owner: ghost-login\n' > "$tmp/repo/other.txt"
 git -C "$tmp/repo" add other.txt
 t "a login learned from local.yaml is caught" scan_fails
 git -C "$tmp/repo" rm -qf other.txt
+printf 'review by ghost-reviewer\n' > "$tmp/repo/reviewer.txt"
+git -C "$tmp/repo" add reviewer.txt
+t "the reviewer agent's Gitea account from local.yaml is caught" scan_fails
+git -C "$tmp/repo" rm -qf reviewer.txt
 printf 'maintained by fixture-user\n' > "$tmp/repo/handle.txt"
 git -C "$tmp/repo" add handle.txt
 t "the public handle (gitea.user) is deliberately allowed" scan_passes
@@ -54,6 +59,13 @@ printf 'token = "sk-abcdefghijklmnopqrstuvwxyz0123456789"\n' > "$tmp/repo/cfg.tx
 git -C "$tmp/repo" add cfg.txt
 t "a credential-shaped string is caught" scan_fails
 git -C "$tmp/repo" rm -qf cfg.txt
+# A values file written before review_agent existed must still yield the other patterns.
+grep -v '^review_agent:' "$tmp/repo/local.yaml" > "$tmp/repo/local.old" && mv "$tmp/repo/local.old" "$tmp/repo/local.yaml"
+sed -i 's/, review_agent: false//' "$tmp/repo/local.yaml"
+printf 'see wiki.leaky-example.net again\n' > "$tmp/repo/leak2.txt"
+git -C "$tmp/repo" add leak2.txt
+t "a values file without review_agent still yields the other patterns" scan_fails
+git -C "$tmp/repo" rm -qf leak2.txt
 printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n' > "$tmp/repo/key.txt"
 git -C "$tmp/repo" add key.txt
 t "a private-key header is caught" scan_fails
