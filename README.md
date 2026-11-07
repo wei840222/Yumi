@@ -27,7 +27,7 @@
 
 個人值（主機、帳號、記憶服務位址、是否使用 bifrost、是否啟用審查代理流程）不在 repo 內：它們放在被忽略的 `local.yaml`，缺少時退回 `local.example.yaml` 的通用預設，所以任何人 clone 後都能直接 build。
 
-`features.review_agent` 開啟時（需同時開 `features.gitea`），共用的委派段（`src/prompt/partials/delegation.md`）會多一節「Review by <name>」，三個平台同步：開 PR、用 API 指定 reviewer、**再用 `openclaw agent` 實際請審查代理看**、背景等待 review、依意見修正並重新請求，通過後才依請求合併。審查者名稱、Gitea 帳號與 `openclaw` agent id 寫在 `local.yaml` 的 `review_agent`；預設關閉，公開版不含這一節。
+`features.review_agent` 開啟時（需同時開 `features.gitea`），共用的委派段（`src/prompt/partials/delegation.md`）會多一節「Review by <name>」，三個平台同步：開 PR、用 API 指定 reviewer、**再用 `openclaw agent` 實際請審查代理看**、在有上限的背景等待中只採計該審查者針對固定 commit 的決議，之後的修正、推送、回覆與合併都不擴權：只在你的請求與既有授權涵蓋時才做。審查者名稱、Gitea 帳號與 `openclaw` agent id 寫在 `local.yaml` 的 `review_agent`；預設關閉，公開版不含這一節。
 
 ---
 

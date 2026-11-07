@@ -100,9 +100,24 @@ if YUMI_LOCAL="$on_values" YUMI_DIST="$on_dist" "$root/scripts/build.sh" 2>/dev/
   for f in "${review_files[@]}"; do
     grep -q 'openclaw agent --agent main --message-file' "$on_dist/$f" || { printf 'FAIL: %s lacks the reviewer workflow when enabled\n' "$f"; status=1; }
     grep -q '{{' "$on_dist/$f" && { printf 'FAIL: %s has unrendered template syntax when enabled\n' "$f"; status=1; }
+    # The controls reviewers asked for must survive edits: which review counts, and no expanded authority.
+    for phrase in 'commit_id' 'pinned SHA' 'Authority does not expand' 'only if Baby asked'; do
+      grep -qF -- "$phrase" "$on_dist/$f" || { printf 'FAIL: %s lost the reviewer workflow control "%s"\n' "$f" "$phrase"; status=1; }
+    done
   done
 else
   printf 'FAIL: build with features.review_agent=true failed (size cap?)\n'; status=1
+fi
+# A values file written before the flag existed (gitea on, no review_agent keys) must still build, without the section.
+legacy_values=$(mktemp --suffix=.yaml); legacy_dist=$(mktemp -d)
+trap 'rm -rf "$out" "$on_values" "$on_dist" "$legacy_values" "$legacy_dist"' EXIT
+sed -e 's/^  gitea: false/  gitea: true/' -e '/review_agent/d' -e '/gitea_user: reviewer-user/d' -e '/openclaw_agent: main/d' -e '/^  name: Reviewer/d' "$root/local.example.yaml" > "$legacy_values"
+if YUMI_LOCAL="$legacy_values" YUMI_DIST="$legacy_dist" "$root/scripts/build.sh" 2>/dev/null; then
+  for f in "${review_files[@]}"; do
+    if grep -q 'openclaw agent' "$legacy_dist/$f"; then printf 'FAIL: %s has the reviewer workflow without the flag in the values\n' "$f"; status=1; fi
+  done
+else
+  printf 'FAIL: a gitea-on values file without the review_agent keys no longer builds\n'; status=1
 fi
 
 [ "$status" -eq 0 ] && pass "example build is generic, fully rendered, and structurally valid"
