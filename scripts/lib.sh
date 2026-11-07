@@ -35,6 +35,10 @@ local_values() {
 # Install targets can be redirected for tests.
 claude_home() { printf '%s\n' "${CLAUDE_HOME:-$HOME/.claude}"; }
 codex_home()  { printf '%s\n' "${CODEX_HOME:-$HOME/.codex}"; }
+# Antigravity CLI keeps its global customizations (GEMINI.md, rules/, agents/,
+# mcp_config.json) under <home>/config. ANTIGRAVITY_HOME is the .gemini directory.
+antigravity_home()   { printf '%s\n' "${ANTIGRAVITY_HOME:-$HOME/.gemini}"; }
+antigravity_config() { printf '%s/config\n' "$(antigravity_home)"; }
 
 # Field separator for records that carry paths: the
 # ASCII unit separator, so empty fields survive `read`.

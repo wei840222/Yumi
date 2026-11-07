@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # install.sh against a throw-away HOME: dry run, first install, idempotence,
 # backups, restore, the ephemeral-path guard, and protected skill directories.
+# Covers Claude Code, Codex, and Antigravity CLI (GEMINI.md, rules, agents, skills.json).
 # shellcheck disable=SC2329  # the check functions are invoked indirectly through t()
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -11,10 +12,10 @@ root=$(cd "$here/../.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp/home
-export CLAUDE_HOME=$HOME/.claude CODEX_HOME=$HOME/.codex
+export CLAUDE_HOME=$HOME/.claude CODEX_HOME=$HOME/.codex ANTIGRAVITY_HOME=$HOME/.gemini
 export YUMI_DIST=$tmp/dist YUMI_BACKUP_DIR=$tmp/backups YUMI_LOCAL="$root/local.example.yaml"
 mkdir -p "$CLAUDE_HOME/skills/hindsight-coding-agent" "$CLAUDE_HOME/skills/analyze" "$CLAUDE_HOME/skills/synced" "$CLAUDE_HOME/skills/unrelated" \
-         "$CODEX_HOME/skills/.system" "$CODEX_HOME/skills/pdf" "$HOME/.agents/skills/shared"
+         "$CODEX_HOME/skills/.system" "$CODEX_HOME/skills/pdf" "$HOME/.agents/skills/shared" "$HOME/.gemini/config"
 echo "managed elsewhere" > "$CLAUDE_HOME/skills/hindsight-coding-agent/SKILL.md"
 echo "old prompt" > "$CLAUDE_HOME/CLAUDE.md"
 echo "old skill" > "$CLAUDE_HOME/skills/analyze/SKILL.md"
@@ -24,6 +25,10 @@ echo "secret" > "$CODEX_HOME/auth.json"
 echo "sync" > "$CLAUDE_HOME/skills/synced/x"
 echo "sys" > "$CODEX_HOME/skills/.system/x"
 echo "other" > "$HOME/.agents/skills/shared/SKILL.md"
+echo "old gemini" > "$HOME/.gemini/config/GEMINI.md"
+echo '{"entries":[]}' > "$HOME/.gemini/config/skills.json"
+echo '{"mcpServers":{"keep":{"headers":{"x-bf-vk":"SECRET-AGY"}}}}' > "$HOME/.gemini/config/mcp_config.json"
+echo '{"userSettings":{"keep":"cfg"}}' > "$HOME/.gemini/config/config.json"
 
 "$root/scripts/build.sh" >/dev/null 2>&1
 
@@ -49,12 +54,15 @@ home_unchanged()  { [ "$(snapshot)" = "$before" ]; }
 no_backup_dir()   { [ ! -d "$tmp/backups" ]; }
 guard_refuses()   { ! YUMI_EPHEMERAL_GLOB="$root" "$root/scripts/install.sh" >/dev/null 2>"$tmp/err" && grep -q 'temporary worktree' "$tmp/err"; }
 backup_dir()      { find "$tmp/backups" -mindepth 1 -maxdepth 1 -type d | head -n 1; }
-backups_exist()   { local b; b=$(backup_dir); [ -n "$b" ] && [ "$(cat "$b/claude/CLAUDE.md")" = "old prompt" ] && [ ! -e "$b/claude/skills" ] && [ ! -e "$b/codex/skills" ]; }
-secrets_intact()  { [ "$(cat "$CLAUDE_HOME/settings.json")" = '{"keep":"me"}' ] && [ "$(cat "$CODEX_HOME/config.toml")" = 'model = "keep"' ] && [ "$(cat "$CODEX_HOME/auth.json")" = secret ]; }
+backups_exist()   { local b; b=$(backup_dir); [ -n "$b" ] && [ "$(cat "$b/claude/CLAUDE.md")" = "old prompt" ] && [ "$(cat "$b/antigravity/GEMINI.md")" = "old gemini" ] && [ "$(cat "$b/antigravity/skills.json")" = '{"entries":[]}' ] && [ ! -e "$b/claude/skills" ] && [ ! -e "$b/codex/skills" ]; }
+secrets_intact()  { [ "$(cat "$CLAUDE_HOME/settings.json")" = '{"keep":"me"}' ] && [ "$(cat "$CODEX_HOME/config.toml")" = 'model = "keep"' ] && [ "$(cat "$CODEX_HOME/auth.json")" = secret ] && [ "$(cat "$HOME/.gemini/config/mcp_config.json")" = '{"mcpServers":{"keep":{"headers":{"x-bf-vk":"SECRET-AGY"}}}}' ] && [ "$(cat "$HOME/.gemini/config/config.json")" = '{"userSettings":{"keep":"cfg"}}' ]; }
 unlisted_intact() { [ "$(cat "$CLAUDE_HOME/skills/synced/x")" = sync ] && [ "$(cat "$CODEX_HOME/skills/.system/x")" = sys ] && [ -d "$CLAUDE_HOME/skills/unrelated" ] && [ -d "$CODEX_HOME/skills/pdf" ]; }
 skills_intact() { [ "$(skill_snapshot)" = "$skills_before" ]; }
 agents_home_intact() { [ "$(cat "$HOME/.agents/skills/shared/SKILL.md")" = other ]; }
-agents_installed()   { [ -f "$CLAUDE_HOME/agents/gate.md" ] && [ -f "$CODEX_HOME/agents/gate.toml" ]; }
+agents_installed()   { [ -f "$CLAUDE_HOME/agents/gate.md" ] && [ -f "$CODEX_HOME/agents/gate.toml" ] && [ -f "$HOME/.gemini/config/agents/gate.md" ] && [ -f "$HOME/.gemini/config/agents/librarian.md" ]; }
+agy_matches_dist()   { local f; cmp -s "$YUMI_DIST/antigravity/GEMINI.md" "$HOME/.gemini/config/GEMINI.md" && cmp -s "$YUMI_DIST/antigravity/skills.json" "$HOME/.gemini/config/skills.json" \
+                         && for f in "$YUMI_DIST"/antigravity/rules/*.md; do cmp -s "$f" "$HOME/.gemini/config/rules/$(basename "$f")" || return 1; done \
+                         && for f in "$YUMI_DIST"/antigravity/agents/*.md; do cmp -s "$f" "$HOME/.gemini/config/agents/$(basename "$f")" || return 1; done; }
 backup_count()    { find "$tmp/backups" -mindepth 1 -maxdepth 1 -type d | wc -l; }
 
 require_local_refuses() {
@@ -76,6 +84,9 @@ t "install succeeds" install_succeeds
 t "CLAUDE.md copied" cmp -s "$YUMI_DIST/claude/CLAUDE.md" "$CLAUDE_HOME/CLAUDE.md"
 t "AGENTS.md copied" cmp -s "$YUMI_DIST/codex/AGENTS.md" "$CODEX_HOME/AGENTS.md"
 t "agents copied" agents_installed
+t "Antigravity GEMINI.md, skills.json, rules and agents are copied" agy_matches_dist
+t "Antigravity install leaves the second global ~/.gemini/GEMINI.md alone" test ! -e "$HOME/.gemini/GEMINI.md"
+t "Antigravity skills.json points at the shared skills directory" grep -qF "\"$HOME/.agents/skills\"" "$HOME/.gemini/config/skills.json"
 t "replaced prompt was backed up without touching skills" backups_exist
 t "external skill is left exactly as it was" test "$(cat "$CLAUDE_HOME/skills/hindsight-coding-agent/SKILL.md")" = "managed elsewhere"
 t "external skill is not turned into a link" test ! -L "$CLAUDE_HOME/skills/hindsight-coding-agent"
@@ -93,6 +104,7 @@ pre_restore=$(snapshot)
 t "restore --dry-run changed nothing" test "$(snapshot)" = "$pre_restore"
 "$root/scripts/restore.sh" "$bk" >/dev/null 2>&1
 t "restore brings back the old prompt" test "$(cat "$CLAUDE_HOME/CLAUDE.md")" = "old prompt"
+t "restore brings back the old Antigravity GEMINI.md and skills.json" test "$(cat "$HOME/.gemini/config/GEMINI.md")$(cat "$HOME/.gemini/config/skills.json")" = 'old gemini{"entries":[]}'
 t "restore leaves skill directories untouched" skills_intact
 t "restore leaves newly installed agents in place" agents_installed
 t "restore leaves the settings and credentials alone" secrets_intact

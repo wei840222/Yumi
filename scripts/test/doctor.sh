@@ -8,12 +8,12 @@ root=$(cd "$here/../.." && pwd)
 . "$here/lib.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex TMPDIR=$tmp/scratch
+export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex ANTIGRAVITY_HOME=$tmp/home/.gemini TMPDIR=$tmp/scratch
 export YUMI_DIST=$tmp/repo/dist YUMI_BACKUP_DIR=$tmp/backups
 export YUMI_LOCAL=$tmp/repo/local.example.yaml YUMI_EPHEMERAL_GLOB='/nonexistent/*'
 m=$tmp/repo
 mkdir -p "$m" "$HOME" "$TMPDIR"
-cp -r "$root/scripts" "$root/src" "$root/platforms" "$m/"
+cp -r "$root/scripts" "$root/src" "$root/platforms" "$root/templates" "$m/"
 cp "$root/local.example.yaml" "$m/"
 mkdir -p "$m/.agents/skills/remote" "$m/skills/local"
 printf -- '---\nname: remote\ndescription: Remote fixture.\n---\nBody.\n' > "$m/.agents/skills/remote/SKILL.md"
@@ -27,7 +27,7 @@ PYCODE
 cp "$m/skills-lock.json" "$tmp/lock.good"
 printf '# Fixture\n\n| **local** | local | fixture |\n| **remote** | remote | fixture |\n| **hindsight-coding-agent** | external | fixture |\n' > "$m/README.md"
 git -C "$m" init -q
-git -C "$m" add README.md skills-lock.json skills scripts src platforms local.example.yaml
+git -C "$m" add README.md skills-lock.json skills scripts src platforms templates local.example.yaml
 "$m/scripts/build.sh" >/dev/null 2>&1
 "$m/scripts/install.sh" >/dev/null 2>&1
 link_skills() {
@@ -79,6 +79,27 @@ echo tampered >> "$CLAUDE_HOME/CLAUDE.md"; run_doctor
 t "edited CLAUDE.md is reported" says 'installed: CLAUDE.md differs'
 t "an edited install exits non-zero" test "$(exit_code)" != 0
 reinstall
+echo tampered >> "$HOME/.gemini/config/GEMINI.md"; run_doctor
+t "edited Antigravity GEMINI.md is reported" says 'installed: antigravity GEMINI.md differs'
+reinstall
+rm "$HOME/.gemini/config/skills.json"; run_doctor
+t "missing Antigravity skills.json is reported" says 'installed: antigravity skills.json is missing'
+reinstall
+rm "$HOME/.gemini/config/agents/librarian.md"; run_doctor
+t "missing Antigravity agent is reported" says 'installed: antigravity agent librarian.md is missing'
+reinstall
+head -c 25000 /dev/zero | tr '\0' x > "$HOME/.gemini/config/rules/yumi-delegation.md"; run_doctor
+t "an oversized Antigravity rule is reported" says 'size: .*yumi-delegation.md is 25000 bytes; Antigravity truncates'
+reinstall
+echo "second global rules" > "$HOME/.gemini/GEMINI.md"; run_doctor
+t "a second global GEMINI.md is a warning" says 'warn  antigravity: .*/.gemini/GEMINI.md also exists'
+t "a second global GEMINI.md does not fail doctor" test "$(exit_code)" = 0
+rm "$HOME/.gemini/GEMINI.md"
+printf '{"mcpServers":{"other":{"url":"https://x.example/mcp"}}}' > "$HOME/.gemini/config/mcp_config.json"; run_doctor
+t "an MCP config missing the template server is a warning" says 'warn  settings \(antigravity\): 1 template key'
+printf '{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}' > "$HOME/.gemini/config/mcp_config.json"; run_doctor
+t "an MCP config covering the template is ok" says 'ok    settings \(antigravity\): the live file covers the template'
+rm "$HOME/.gemini/config/mcp_config.json"
 rm "$CLAUDE_HOME/agents/gate.md"; run_doctor
 t "missing agent is reported" says 'installed: claude agent gate.md is missing'
 reinstall

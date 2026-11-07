@@ -34,15 +34,24 @@ restore_one() { # restore_one <backup-item> <target>
   printf 'restored %s\n' "$2"
 }
 
-for plat in claude codex; do
+for plat in claude codex antigravity; do
   [ -d "$backup/$plat" ] || continue
-  if [ "$plat" = claude ]; then home=$(claude_home); else home=$(codex_home); fi
+  case $plat in
+    claude) home=$(claude_home) ;;
+    codex) home=$(codex_home) ;;
+    antigravity) home=$(antigravity_config) ;;
+  esac
   shopt -s nullglob dotglob
   for item in "$backup/$plat"/*; do
     case $(basename "$item") in agents|skills) continue ;; esac
+    # Antigravity rule files are restored one by one, like agents.
+    if [ "$plat" = antigravity ] && [ "$(basename "$item")" = rules ]; then continue; fi
     restore_one "$item" "$home/$(basename "$item")"
   done
   for item in "$backup/$plat"/agents/*; do restore_one "$item" "$home/agents/$(basename "$item")"; done
+  if [ "$plat" = antigravity ]; then
+    for item in "$backup/$plat"/rules/*; do restore_one "$item" "$home/rules/$(basename "$item")"; done
+  fi
   for item in "$backup/$plat"/skills/*; do
     valid_skill_name "$(basename "$item")" || { log "skip $item: unsafe name"; continue; }
     restore_one "$item" "$home/skills/$(basename "$item")"

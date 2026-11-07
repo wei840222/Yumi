@@ -27,11 +27,23 @@ render() {
     -f "$template" -o "$out"
 }
 
-platforms=(claude codex)
+platforms=(claude codex antigravity)
 for platform in "${platforms[@]}"; do
   prompt_file=$(gomplate -c "p=file://$root/platforms/$platform.yaml" -i '{{ .p.prompt_file }}')
   render "$platform" "$root/src/prompt/main.md.tmpl" "$dist/$platform/$prompt_file"
 done
+
+# Antigravity caps each rule file at 24,000 bytes, so the documentation and
+# delegation sections ship as their own always-on rules instead of inside GEMINI.md.
+for section in documentation delegation; do
+  render antigravity "$root/src/prompt/rule-$section.md.tmpl" "$dist/antigravity/rules/yumi-$section.md"
+done
+
+# Antigravity does not scan ~/.agents/skills, and the native skills CLI treats it
+# as a universal agent that never links into ~/.gemini/antigravity-cli/skills.
+# skills.json declares the shared directory instead. Global entries need an
+# absolute path (a leading ~ is not expanded), so it is rendered with $HOME.
+render antigravity "$root/src/antigravity/skills.json.tmpl" "$dist/antigravity/skills.json"
 
 # render_agent <platform> <agent-dir> <template> <output>
 render_agent() {
@@ -51,6 +63,7 @@ for dir in "$root"/src/agents/*/; do
   name=$(basename "$dir")
   render_agent claude "$dir" "$dir/claude.md.tmpl" "$dist/claude/agents/$name.md"
   render_agent codex "$dir" "$dir/codex.toml.tmpl" "$dist/codex/agents/$name.toml"
+  render_agent antigravity "$dir" "$dir/antigravity.md.tmpl" "$dist/antigravity/agents/$name.md"
 done
 
 # Codex reads at most project_doc_max_bytes (32 KiB by default) of AGENTS.md.
@@ -59,6 +72,14 @@ if [ -f "$agents_md" ]; then
   size=$(wc -c < "$agents_md")
   [ "$size" -lt 32768 ] || die "$agents_md is $size bytes; Codex truncates at 32768"
 fi
+
+# Antigravity truncates a rule file over 24,000 bytes on a line boundary, which
+# would silently drop the end of GEMINI.md (the delegation rules).
+for rule in "$dist/antigravity/GEMINI.md" "$dist"/antigravity/rules/*.md; do
+  [ -f "$rule" ] || continue
+  size=$(wc -c < "$rule")
+  [ "$size" -le 24000 ] || die "$rule is $size bytes; Antigravity truncates rule files at 24000"
+done
 
 # Record which values file produced dist/ ("<sha256> <path>"). install.sh re-renders
 # from that file and compares, so this stamp is a pointer, not something to trust.

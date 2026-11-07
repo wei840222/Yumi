@@ -1,0 +1,1 @@
+| Primary web search fails (quota, authentication) | `search_web`, or first-party pages through `defuddle parse <url> --md` | Primary-provider failure and fallback quality limits |

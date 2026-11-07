@@ -1,0 +1,1 @@
+1. Select the mode, then load every installed selected skill by reading its `SKILL.md` with `read_file` and read it fully before applying it.

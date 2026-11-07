@@ -1,0 +1,11 @@
+---
+name: {{ .meta.name }}
+description: {{ .meta.description }}
+tools: [{{ .meta.tools_antigravity }}]
+subagent: true
+mainAgent: false
+{{- if .local.features.bifrost }}
+inheritMcp: true
+{{- end }}
+---
+{{ tmpl.Exec "body" . }}

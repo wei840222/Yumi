@@ -1,0 +1,1 @@
+| Cited local paths, symbols, or history | `read_file`, bounded `rg`, `git log` | Cite the observation, or report the missing evidence. |

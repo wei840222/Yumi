@@ -1,0 +1,2 @@
+- `REQUIRED TOOLS` is a prompt-level boundary. For `self` and `research` it is not enforced by the runtime, so repeat it under `MUST NOT DO`. Hard limits come from the agent definition's `tools` list (`agents/*.md` for `gate` and `librarian`); MCP tools and `run_command` are not restricted per tool.
+- A named skill or CLI is not proof it is available: when a package depends on one, put "read the skill file, or verify the CLI with `--help`/`--version`, before relying on it" under `MUST DO`.
