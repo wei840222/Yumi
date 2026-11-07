@@ -88,5 +88,22 @@ for relative in ["claude/CLAUDE.md", "codex/AGENTS.md", "antigravity/GEMINI.md"]
 sys.exit(bad)
 PY
 
+# The reviewer-agent workflow is opt-in: absent from the generic build, present on every platform when enabled.
+review_files=(claude/CLAUDE.md codex/AGENTS.md antigravity/rules/yumi-delegation.md)
+for f in "${review_files[@]}"; do
+  if grep -q 'openclaw agent' "$out/$f"; then printf 'FAIL: %s has the reviewer workflow with features.review_agent=false\n' "$f"; status=1; fi
+done
+on_values=$(mktemp --suffix=.yaml); on_dist=$(mktemp -d)
+trap 'rm -rf "$out" "$on_values" "$on_dist"' EXIT
+sed -e 's/^  gitea: false/  gitea: true/' -e 's/^  review_agent: false/  review_agent: true/' "$root/local.example.yaml" > "$on_values"
+if YUMI_LOCAL="$on_values" YUMI_DIST="$on_dist" "$root/scripts/build.sh" 2>/dev/null; then
+  for f in "${review_files[@]}"; do
+    grep -q 'openclaw agent --agent main --message-file' "$on_dist/$f" || { printf 'FAIL: %s lacks the reviewer workflow when enabled\n' "$f"; status=1; }
+    grep -q '{{' "$on_dist/$f" && { printf 'FAIL: %s has unrendered template syntax when enabled\n' "$f"; status=1; }
+  done
+else
+  printf 'FAIL: build with features.review_agent=true failed (size cap?)\n'; status=1
+fi
+
 [ "$status" -eq 0 ] && pass "example build is generic, fully rendered, and structurally valid"
 exit "$status"

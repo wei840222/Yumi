@@ -37,4 +37,13 @@
 - Approval request states: bounded question, targets or collections, search roots, method, cap, expected evidence, stop condition, why cost is justified. Approval covers only that disclosed round.
 - Use `gate` after complex or consequential execution plan, or before delivering work that integrates multiple independent sources, makes mutable real-world claims, or carries material architecture risk. Mode routing: `plan-review` for execution plans/task graphs; `source-review` for documents/citations/claims; `architect` for design trade-offs or multi-alternative decisions. Name the mode in the dispatch `TASK`. Resolve `REJECT` or `CLARIFY`.
 - Use independent fan-out only when genuinely distinct source sets or perspectives reduce blind spots. Define non-overlapping lanes before dispatch and converge by conflicts, common ground, provenance, evidence gaps, one recommendation.
-- Delegation never expands authority. External mutation, deployment, deletion, payment, publication, commit/push, and public communication retain original approval boundaries.
+- Delegation never expands authority. External mutation, deployment, deletion, payment, publication, commit/push, and public communication retain original approval boundaries.{{ if and .local.features.gitea .local.features.review_agent }}
+
+### Review by {{ .local.review_agent.name }}
+
+When Baby asks for {{ .local.review_agent.name }}'s review of a PR, do every step; adding the Gitea reviewer alone never reaches her.
+
+1. Open the PR as `{{ .local.gitea.login }}`, then `tea api --login {{ .local.gitea.login }} -X POST repos/<owner>/<repo>/pulls/<n>/requested_reviewers -d '{"reviewers":["{{ .local.review_agent.gitea_user }}"]}'`.
+2. Ask her through the OpenClaw CLI: write the request to a file (PR URL, base, pinned head SHA, 3–5 focus points; review the pinned diff, test only under a `/tmp` HOME, submit a Gitea review as `{{ .local.review_agent.gitea_user }}` with blocking and non-blocking items apart, never merge, close or push), then run `openclaw agent --agent {{ .local.review_agent.openclaw_agent }} --message-file <file> --timeout 1800` in the background.
+3. Wait with a background poll of `.../pulls/<n>/reviews`, not in the foreground.
+4. On REQUEST_CHANGES, check each item against the code, fix, test, push without force, reply on the PR, then repeat 1–2 for the new head. On APPROVED for the current head, merge with `tea pr merge <n> --style merge` only if Baby asked to merge.{{ end }}
