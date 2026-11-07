@@ -55,13 +55,16 @@ valid_skill_name() {
 # hosts, organisations, and logins in a values file (normally the maintainer's
 # local.yaml), so no personal string is ever written into a tracked file. For a
 # host it also yields the registrable domain (last two labels); for "a@b" both
-# sides. gitea.user is the public handle and is deliberately not a pattern.
+# sides. gitea.user is the public handle and is deliberately not a pattern. The
+# reviewer agent's Gitea account (review_agent.gitea_user, optional) is one; its
+# display name and OpenClaw agent id are too generic to scan for.
 personal_patterns() {
   [ -f "$1" ] || return 0
   command -v gomplate >/dev/null 2>&1 || return 0
   # shellcheck disable=SC2016  # the template is a gomplate expression, not shell
   gomplate -c "l=file://$1" -i '{{ .l.gitea.user }}
 {{ range $v := coll.Slice .l.gitea.host .l.gitea.org .l.gitea.login .l.gitea.default_login .l.hindsight.url .l.bifrost.url }}{{ $v }}
+{{ end }}{{ with index .l "review_agent" }}{{ .gitea_user }}
 {{ end }}' 2>/dev/null | python3 -I -c '
 import re, sys
 lines = [l.strip() for l in sys.stdin]

@@ -101,13 +101,22 @@ if YUMI_LOCAL="$on_values" YUMI_DIST="$on_dist" "$root/scripts/build.sh" 2>/dev/
     grep -q 'openclaw agent --agent main --message-file' "$on_dist/$f" || { printf 'FAIL: %s lacks the reviewer workflow when enabled\n' "$f"; status=1; }
     grep -q '{{' "$on_dist/$f" && { printf 'FAIL: %s has unrendered template syntax when enabled\n' "$f"; status=1; }
     # The controls reviewers asked for must survive edits: which review counts, and no expanded authority.
-    for phrase in 'commit_id' 'pinned SHA' 'Authority does not expand' 'only if Baby asked'; do
+    for phrase in 'commit_id' 'pinned SHA' 'not stale or dismissed' 'PR head still equals' 'Authority does not expand' 'only if Baby asked'; do
       grep -qF -- "$phrase" "$on_dist/$f" || { printf 'FAIL: %s lost the reviewer workflow control "%s"\n' "$f" "$phrase"; status=1; }
     done
   done
 else
   printf 'FAIL: build with features.review_agent=true failed (size cap?)\n'; status=1
 fi
+# With the workflow on, an empty reviewer field must fail the build instead of printing a broken command.
+for field in name gitea_user openclaw_agent; do
+  empty_values=$(mktemp --suffix=.yaml); empty_dist=$(mktemp -d)
+  sed -e 's/^  gitea: false/  gitea: true/' -e 's/^  review_agent: false/  review_agent: true/' -e "s/^  $field: .*/  $field: \"\"/" "$root/local.example.yaml" > "$empty_values"
+  if YUMI_LOCAL="$empty_values" YUMI_DIST="$empty_dist" "$root/scripts/build.sh" >/dev/null 2>&1; then
+    printf 'FAIL: review_agent.%s is empty but the build succeeded\n' "$field"; status=1
+  fi
+  rm -rf "$empty_values" "$empty_dist"
+done
 # A values file written before the flag existed (gitea on, no review_agent keys) must still build, without the section.
 legacy_values=$(mktemp --suffix=.yaml); legacy_dist=$(mktemp -d)
 trap 'rm -rf "$out" "$on_values" "$on_dist" "$legacy_values" "$legacy_dist"' EXIT
