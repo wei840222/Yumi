@@ -8,7 +8,7 @@ root=$(cd "$here/../.." && pwd)
 . "$here/lib.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex TMPDIR=$tmp/scratch
+export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex ANTIGRAVITY_HOME=$tmp/home/.gemini TMPDIR=$tmp/scratch
 export YUMI_DIST=$tmp/repo/dist YUMI_BACKUP_DIR=$tmp/backups
 export YUMI_LOCAL=$tmp/repo/local.example.yaml YUMI_EPHEMERAL_GLOB='/nonexistent/*'
 m=$tmp/repo

@@ -10,7 +10,7 @@ root=$(cd "$here/../.." && pwd)
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex TMPDIR=$tmp
+export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex ANTIGRAVITY_HOME=$tmp/home/.gemini TMPDIR=$tmp
 AGY_CONFIG=$HOME/.gemini/config
 mkdir -p "$CLAUDE_HOME" "$CODEX_HOME" "$AGY_CONFIG" "$tmp/bin"
 cat > "$CLAUDE_HOME/settings.json" <<'JSON'

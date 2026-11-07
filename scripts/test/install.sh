@@ -12,7 +12,7 @@ root=$(cd "$here/../.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp/home
-export CLAUDE_HOME=$HOME/.claude CODEX_HOME=$HOME/.codex
+export CLAUDE_HOME=$HOME/.claude CODEX_HOME=$HOME/.codex ANTIGRAVITY_HOME=$HOME/.gemini
 export YUMI_DIST=$tmp/dist YUMI_BACKUP_DIR=$tmp/backups YUMI_LOCAL="$root/local.example.yaml"
 mkdir -p "$CLAUDE_HOME/skills/hindsight-coding-agent" "$CLAUDE_HOME/skills/analyze" "$CLAUDE_HOME/skills/synced" "$CLAUDE_HOME/skills/unrelated" \
          "$CODEX_HOME/skills/.system" "$CODEX_HOME/skills/pdf" "$HOME/.agents/skills/shared" "$HOME/.gemini/config"
