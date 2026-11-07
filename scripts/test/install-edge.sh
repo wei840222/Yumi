@@ -59,6 +59,8 @@ mkdir -p "$CLAUDE_HOME/agents" "$CODEX_HOME/agents" "$CLAUDE_HOME/skills/local" 
 echo 'old prompt' > "$CLAUDE_HOME/CLAUDE.md"
 echo 'old gate' > "$CODEX_HOME/agents/gate.toml"
 echo 'untouched skill' > "$CLAUDE_HOME/skills/local/SKILL.md"
+mkdir -p "$HOME/.gemini/config"
+echo 'old gemini' > "$HOME/.gemini/config/GEMINI.md"
 # cp is overridden only for the install process, never for building its inputs.
 real_cp=$(command -v cp)
 cat > "$tmp/bin/cp" <<'CP'
@@ -78,6 +80,14 @@ t "a late agent copy failure makes install exit non-zero" rolled_back
 t "the failure says it rolled back" grep -q 'rolled back' "$tmp/err"
 t "rollback restores originals and removes newly installed files" test "$(snapshot)" = "$before"
 t "no temporary or aside files remain" test -z "$(find "$HOME" -name '*.yumi-*' -print -quit)"
+# The last Antigravity item fails after GEMINI.md, rules, and agents were replaced.
+rolled_back_agy() {
+  ! PATH="$tmp/bin:$PATH" YUMI_TEST_FAIL_COPY="$HOME/.gemini/config/agents/librarian.md.yumi-new" install "$tmp/dist-other" >/dev/null 2>"$tmp/err2"
+}
+t "a late Antigravity copy failure makes install exit non-zero" rolled_back_agy
+t "the Antigravity failure says it rolled back" grep -q 'rolled back' "$tmp/err2"
+t "rollback also restores Antigravity files and removes new ones" test "$(snapshot)" = "$before"
+t "no Antigravity temporary or aside files remain" test -z "$(find "$HOME" -name '*.yumi-*' -print -quit)"
 # A backup error must abort before the first target changes.
 backup_failed_safely() {
   ! PATH="$tmp/bin:$PATH" YUMI_TEST_FAIL_COPY="$CLAUDE_HOME/CLAUDE.md" install "$tmp/dist-other" >/dev/null 2>"$tmp/err" \
@@ -94,6 +104,11 @@ echo 'must not restore' > "$legacy/codex/skills/.system/SKILL.md"
 echo 'system protected' > "$CODEX_HOME/skills/.system/SKILL.md"
 echo 'legacy gate' > "$legacy/codex/agents/gate.toml"
 echo 'legacy prompt' > "$legacy/claude/CLAUDE.md"
+mkdir -p "$legacy/antigravity/rules" "$legacy/antigravity/agents"
+echo 'legacy gemini' > "$legacy/antigravity/GEMINI.md"
+echo 'legacy skills json' > "$legacy/antigravity/skills.json"
+echo 'legacy rule' > "$legacy/antigravity/rules/yumi-documentation.md"
+echo 'legacy agy gate' > "$legacy/antigravity/agents/gate.md"
 ln -s "$tmp/legacy-target" "$legacy/claude/skills/linked"
 echo 'new item without backup' > "$CODEX_HOME/AGENTS.md"
 # A corrupt old manifest is ignored just as an absent one is.
@@ -106,6 +121,8 @@ t "restore works independently of a corrupt manifest" test "$(cat "$CLAUDE_HOME/
 t "restore supports a legacy skill directory" test "$(cat "$CLAUDE_HOME/skills/local/SKILL.md")" = 'legacy skill'
 t "restore supports a dangling legacy skill symlink" test "$(readlink "$CLAUDE_HOME/skills/linked")" = "$tmp/legacy-target"
 t "restore supports agent backups" test "$(cat "$CODEX_HOME/agents/gate.toml")" = 'legacy gate'
+t "restore supports Antigravity GEMINI.md and skills.json backups" test "$(cat "$HOME/.gemini/config/GEMINI.md")$(cat "$HOME/.gemini/config/skills.json")" = 'legacy geminilegacy skills json'
+t "restore supports Antigravity rule and agent backups" test "$(cat "$HOME/.gemini/config/rules/yumi-documentation.md")$(cat "$HOME/.gemini/config/agents/gate.md")" = 'legacy rulelegacy agy gate'
 t "restore rejects protected dot-directory skill names" test "$(cat "$CODEX_HOME/skills/.system/SKILL.md")" = 'system protected'
 t "restore leaves paths without backups in place" test "$(cat "$CODEX_HOME/AGENTS.md")" = 'new item without backup'
 t "restore explains native skills CLI rollback boundary" grep -q 'not a native skills CLI rollback' "$tmp/out"

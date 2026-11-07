@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read-only report of how a live settings file differs from its template.
 #
-#   settings-drift.sh claude|codex
+#   settings-drift.sh claude|codex|antigravity
 #
 # Prints Markdown. Values are shown only for keys the template defines, and
 # anything whose name looks like a secret is redacted. Keys that exist only in
@@ -15,7 +15,8 @@ root=$(repo_root)
 case $platform in
   claude) template=$root/templates/claude/settings.json live=$(claude_home)/settings.json ;;
   codex)  template=$root/templates/codex/config.toml    live=$(codex_home)/config.toml ;;
-  *) die "usage: settings-drift.sh claude|codex" ;;
+  antigravity) template=$root/templates/antigravity/mcp_config.json live=$(antigravity_config)/mcp_config.json ;;
+  *) die "usage: settings-drift.sh claude|codex|antigravity" ;;
 esac
 need python3
 

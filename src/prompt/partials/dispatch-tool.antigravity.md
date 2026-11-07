@@ -1,0 +1,1 @@
+- Use `invoke_subagent` with `TypeName` set to `research`, `gate`, `self`, or `librarian`, per the runtime mapping above. Start a fresh subagent for a new task; continue an existing one with `send_message` and its conversation ID.

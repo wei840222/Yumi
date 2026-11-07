@@ -1,0 +1,4 @@
+id: antigravity
+name: Antigravity CLI
+prompt_file: GEMINI.md
+agent_ext: md

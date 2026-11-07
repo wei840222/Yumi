@@ -21,7 +21,7 @@
 
 ## 📖 簡介
 
-本專案是 **Yumi** 這套 AI Agent 設定的**唯一來源**，同時支援 [Claude Code](https://claude.com/claude-code) 與 [Codex](https://developers.openai.com/codex)：主提示（`CLAUDE.md`／`AGENTS.md`）與子代理（`gate`、`librarian`）只維護一份，由腳本渲染並安裝到 `~/.claude` 與 `~/.codex`；技能（skills）則交由 [vercel-labs/skills](https://github.com/vercel-labs/skills) 原生 CLI 管理。兩平台共用的技能在 `~/.agents/skills/` 各存一份實體內容，Codex 直接讀取，Claude Code 透過個別技能的 symlink 讀取同一份內容。
+本專案是 **Yumi** 這套 AI Agent 設定的**唯一來源**，同時支援 [Claude Code](https://claude.com/claude-code)、[Codex](https://developers.openai.com/codex) 與 [Antigravity CLI](https://antigravity.google/docs/cli)（`agy`）：主提示（`CLAUDE.md`／`AGENTS.md`／`GEMINI.md`）與子代理（`gate`、`librarian`）只維護一份，由腳本渲染並安裝到 `~/.claude`、`~/.codex` 與 `~/.gemini/config`；技能（skills）則交由 [vercel-labs/skills](https://github.com/vercel-labs/skills) 原生 CLI 管理。各平台共用的技能在 `~/.agents/skills/` 存一份實體內容，Codex 直接讀取，Claude Code 透過個別技能的 symlink 讀取，Antigravity CLI 則靠安裝的 `skills.json` 宣告該目錄。
 
 透過內建的 **Yumi** 角色人設、嚴格的決策層級、清晰的脈絡邊界，以及豐富的擴充技能模組庫，讓你在享受生動對話體驗的同時，讓人格表達與可驗證的工程紀律各自發揮作用。
 
@@ -90,14 +90,15 @@
 ├── Makefile                  # build、install、doctor、handoff 等入口（run `make help`）
 ├── skills-lock.json          # 原生 skills CLI 產生：63 個外部 skills 的完整 commit SHA 與內容雜湊
 ├── local.example.yaml        # 個人值的通用預設；複製成 local.yaml 後填入自己的值
-├── platforms/                # claude.yaml、codex.yaml：平台描述
+├── platforms/                # claude.yaml、codex.yaml、antigravity.yaml：平台描述
 ├── src/
-│   ├── prompt/               # 主提示：main.md.tmpl（共用核心）+ partials/（各平台差異段落）
-│   ├── agents/               # gate、librarian：body.md.tmpl + partials/ + meta.yaml + 兩個平台的外框
-│   └── handoff/              # 交接 prompt：claude.md、codex.md
+│   ├── prompt/               # 主提示：main.md.tmpl（共用核心）+ partials/（各平台差異段落）+ rule-*.md.tmpl（Antigravity 規則檔）
+│   ├── agents/               # gate、librarian：body.md.tmpl + partials/ + meta.yaml + 三個平台的外框
+│   ├── antigravity/          # skills.json.tmpl：宣告 Antigravity 要掃描的共用 skills 目錄
+│   └── handoff/              # 交接 prompt：claude.md、codex.md、antigravity.md
 ├── skills/                   # 6 個本地／改寫 skill（真實檔案，持續追蹤）
 ├── .agents/skills/           # 原生 CLI 從 lock 還原的專案技能（下載產物，不進版控）
-├── templates/                # 設定檔範本（去識別化）：claude/settings.json、codex/config.toml
+├── templates/                # 設定檔範本（去識別化）：claude/settings.json、codex/config.toml、antigravity/mcp_config.json
 └── scripts/                  # build、install、doctor、handoff、hygiene 與測試
 ```
 
@@ -105,13 +106,20 @@
 
 **安裝對照**
 
-| 內容 | Claude Code | Codex | 方式 |
-| :-- | :-- | :-- | :-- |
-| 主提示 | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | 複製渲染結果 |
-| 子代理 | `~/.claude/agents/*.md` | `~/.codex/agents/*.toml` | 複製渲染結果 |
-| 共用 skills（67 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 原生 CLI 全域安裝，採預設 symlink 模式 |
-| `qmd`／`handoff` 例外 | `~/.claude/skills/<name>` 實體副本 | 保留 `~/.codex/skills/<name>` 客製版 | 只對 Claude Code 使用原生 CLI `--copy` |
-| 設定檔 | `settings.json` | `config.toml` | **不寫入**；只比對並交給 `make handoff` |
+| 內容 | Claude Code | Codex | Antigravity CLI | 方式 |
+| :-- | :-- | :-- | :-- | :-- |
+| 主提示 | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | `~/.gemini/config/GEMINI.md` + `rules/yumi-delegation.md`、`rules/yumi-documentation.md` | 複製渲染結果 |
+| 子代理 | `~/.claude/agents/*.md` | `~/.codex/agents/*.toml` | `~/.gemini/config/agents/*.md` | 複製渲染結果 |
+| 共用 skills（67 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 由 `~/.gemini/config/skills.json` 宣告 `~/.agents/skills` | 原生 CLI 全域安裝，採預設 symlink 模式；`skills.json` 隨提示複製 |
+| `qmd`／`handoff` 例外 | `~/.claude/skills/<name>` 實體副本 | 保留 `~/.codex/skills/<name>` 客製版 | 不安裝 | 只對 Claude Code 使用原生 CLI `--copy` |
+| 設定檔 | `settings.json` | `config.toml` | `mcp_config.json`（MCP 伺服器與認證 header） | **不寫入**；只比對並交給 `make handoff` |
+
+**Antigravity CLI 的特殊之處**（以 `agy` 1.5.3 實測；放置位置與欄位以 [官方文件](https://antigravity.google/docs/subagents) 為準）：
+
+- **規則檔上限 24,000 bytes**：超過會在行界被截斷，結尾的委派規則會悄悄消失。`CLAUDE.md` 渲染後約 27 KB，所以 Antigravity 版把「文件撰寫」與「委派流程」兩段拆成 `always_on` 規則檔（內容與其他平台逐字相同），`GEMINI.md` 約 18 KB。`make build` 與 `make doctor` 都會檢查上限。
+- **skills 要靠 `skills.json`**：`agy` 預設不掃描 `~/.agents/skills`，而原生 skills CLI 1.7.6 把 Antigravity 視為與 Codex 相同的 universal agent，全域安裝時只寫入 `~/.agents/skills`、不會建立 `~/.gemini/antigravity-cli/skills` 的連結。所以 install 會複製一份渲染出的 `skills.json`，用絕對路徑宣告 `$HOME/.agents/skills`（全域設定檔的 `~/` 不會被展開）。新增或更新 skills 後不必重裝提示。
+- **子代理**：`gate`、`librarian` 以 `subagent: true`、`mainAgent: false` 註冊，只有 `read_file`、`run_command`、`search_web` 三個原生工具，**不含** `edit_file`／`write_file`／`invoke_subagent`；這點由 runtime 強制（已實測）。但 runtime 仍會附加 `send_message`、`manage_task` 與 MCP 工具，MCP 沒有逐工具白名單，`run_command` 也不能限縮指令，所以唯讀與 Bifrost 白名單仍是提示層的約束。`tools` 寫了不存在的工具名會讓子代理卡住，測試因此只接受已驗證的原生工具名。
+- **全域規則有兩個位置**：`agy` 同時載入 `~/.gemini/GEMINI.md` 與 `~/.gemini/config/GEMINI.md`。Yumi 只裝後者；前者存在時 `make doctor` 會警告，避免兩份規則互相矛盾。
 
 Claude Code 設定 `CLAUDE_CONFIG_DIR` 時，表中的 Claude skills 路徑改為 `$CLAUDE_CONFIG_DIR/skills/<name>`。`~/.claude/skills/`（或自訂位置的 `skills/`）本身保留為實體目錄，只連結共用技能的子目錄，讓例外技能與其他來源繼續共存。Codex 的個人技能目錄與 symlink 支援見[官方說明](https://learn.chatgpt.com/docs/build-skills)，Claude Code 的個人技能位置與個別技能連結見[官方說明](https://code.claude.com/docs/en/skills#choose-where-skills-load)。
 
@@ -214,10 +222,10 @@ Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0
 
 ## 🚀 快速上手與配置
 
-將下列整行貼到 Claude Code 或 Codex，讓代理帶你完成兩個平台的安裝與設定；提示安裝與 skills 安裝分開執行，過程中會請你確認全域 skills 的覆寫範圍、個人值與設定檔變更：
+將下列整行貼到 Claude Code、Codex 或 Antigravity CLI，讓代理帶你完成三個平台的安裝與設定；提示安裝與 skills 安裝分開執行，過程中會請你確認全域 skills 的覆寫範圍、個人值與設定檔變更：
 
 ```text
-請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code 與 Codex 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示與子代理安裝範圍後再安裝；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後執行 make skills-install，讓 67 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd/handoff 僅安裝 Claude 實體副本並保留 Codex 客製版；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude 與 P=codex 比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
+請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、規則與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、rules、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後執行 make skills-install，讓 67 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd/handoff 僅安裝 Claude 實體副本並保留 Codex 客製版；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
 ```
 
 ### 1. 取得與準備
@@ -236,12 +244,12 @@ cp local.example.yaml local.yaml   # 填入自己的值；不填也能 build（�
 ```bash
 make build                      # 渲染到 dist/
 make install ARGS=--dry-run     # 先預覽：會寫哪些檔案、哪些既有檔案會被備份
-make install ARGS=--require-local   # 只複製提示與子代理；既有目標先備份到 ~/.yumi-backup/
+make install ARGS=--require-local   # 只複製提示、規則、子代理與 skills.json；既有目標先備份到 ~/.yumi-backup/
 ```
 
 `--require-local` 讓 install 在渲染結果來自通用預設（`local.example.yaml`）時拒絕：用你自己的 `local.yaml` 安裝時一律加上它，避免 `local.yaml` 不在這個 checkout 時悄悄裝上通用版本。沒有個人值的使用者可以省略。install 也會重新渲染，確認 `dist/` 與它記錄的值檔一致，被改過或過期都會拒絕。若安裝中途失敗，已套用的項目會自動倒回原狀；事後要復原整次安裝用 `make restore B=~/.yumi-backup/install-<時間>`（沒有備份的新項目會保留；restore 只回復備份內的項目）。
 
-`make install` 只動 `dist/` 的提示與子代理；`settings.json`、`config.toml`、憑證、history、sessions、所有 skills 與 `~/.agents` 一律不碰。請從固定路徑安裝；install 預設會拒絕暫時的 Orca worktree，測試時才以 `--allow-ephemeral` 明確略過。
+`make install` 只動 `dist/` 的提示、規則、子代理與 Antigravity 的 `skills.json`；`settings.json`、`config.toml`、`mcp_config.json`、憑證、history、sessions、所有 skills 與 `~/.agents` 一律不碰。請從固定路徑安裝；install 預設會拒絕暫時的 Orca worktree，測試時才以 `--allow-ephemeral` 明確略過。
 
 <a id="skills-installation"></a>
 
@@ -271,7 +279,7 @@ skills/<local>/ ─────────────┘          ↑
 
 skills 安裝可能覆寫 `~/.agents/skills/` 與 Claude skills 目錄的同名項目，**沒有 Yumi 的 dry-run、備份或自動 rollback 保證**。啟用前先檢查並自行備份目標；舊 `~/.codex/skills` 可能與 `~/.agents/skills` 重複，只移除已核對且過時的 Yumi 管理項目，不能整批刪除。Claude skills 根目錄保留為實體目錄，只替換管理清單中的個別項目。`qmd`／`handoff` 的 Codex 客製化內容、Hindsight、`.system`、`synced` 與其他來源的技能維持原樣。Addy 外掛改為下述原生技能安裝；其他外掛與 hooks 設定保留。`make restore` 仍可讀取舊 installer 的合法 skills 備份，但不能回復原生 CLI 的安裝。
 
-`make doctor` 會核對專案還原內容、共用全域實體目錄、Claude symlink 的目標與內容雜湊，並確認例外技能是 Claude 的實體副本。原生 CLI 若無法建立連結而退回複製，或連到其他同內容位置，仍會被 doctor 判定失敗；內容相同不代表符合共用安裝結構。共用技能的修正應回到 repo 的本地來源或外部 lock 更新流程，再重新安裝。
+`make doctor` 會核對專案還原內容、共用全域實體目錄、Claude symlink 的目標與內容雜湊，並確認例外技能是 Claude 的實體副本；Antigravity 這邊則核對安裝的 `skills.json` 與渲染結果一致。原生 CLI 若無法建立連結而退回複製，或連到其他同內容位置，仍會被 doctor 判定失敗；內容相同不代表符合共用安裝結構。共用技能的修正應回到 repo 的本地來源或外部 lock 更新流程，再重新安裝。
 
 repository 的安裝步驟不會自行卸載外掛；既有使用者啟用前仍需檢查其設定與備份。本機已在完成原生安裝、確認沒有舊連結後移除 `upstream/`；已遷移的本地技能目錄仍是忽略追蹤的歷史資料。
 
@@ -300,9 +308,11 @@ Claude Code 與 Codex 都改用原生 CLI 安裝全部 25 個 Addy skills，固�
 ```bash
 make drift P=claude             # 唯讀：範本與目前設定的差異
 make handoff P=claude           # 啟動 claude，帶入「接手完成設定檔調整」的 prompt（P=codex 同理）
+make drift P=antigravity        # 唯讀：MCP 範本與 ~/.gemini/config/mcp_config.json 的差異
+make handoff P=antigravity      # 啟動 agy --prompt-interactive，接手完成 MCP 設定
 ```
 
-agent 會先讀差異報告，逐項提案，**每次寫入前都先問你**。
+agent 會先讀差異報告，逐項提案，**每次寫入前都先問你**。Antigravity 的範本只含不帶金鑰的 `codegraph`；`bifrost` 這類帶認證 header 的遠端伺服器、以及由 Hindsight 自己的安裝程式註冊的 MCP 與 hooks，只列名稱、不會被覆寫，交接時也優先用 `agy mcp add`／`remove`，不手改檔案。
 
 <a id="maintenance"></a>
 

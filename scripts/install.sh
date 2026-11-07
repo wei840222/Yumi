@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install the rendered prompts and agents into the Claude Code and Codex homes.
+# Install the rendered prompts, rules, and agents into the Claude Code, Codex, and
+# Antigravity CLI homes.
 # Skills are managed separately by the native skills CLI.
 #
 #   install.sh [--dry-run] [--allow-ephemeral] [--require-local]
@@ -7,16 +8,17 @@
 #   --require-local   refuse to install files rendered from local.example.yaml
 #                     (the generic public defaults) instead of your local.yaml
 #
-# Environment: CLAUDE_HOME, CODEX_HOME (install targets), YUMI_DIST (rendered
-# files), YUMI_BACKUP_DIR (default ~/.yumi-backup), YUMI_EPHEMERAL_GLOB.
+# Environment: CLAUDE_HOME, CODEX_HOME, ANTIGRAVITY_HOME (install targets; the
+# last is the .gemini directory), YUMI_DIST (rendered files), YUMI_BACKUP_DIR
+# (default ~/.yumi-backup), YUMI_EPHEMERAL_GLOB.
 #
-# Only prompt and agent paths named by dist/ are touched. Before anything is
+# Only prompt, rule, and agent paths named by dist/ are touched. Before anything is
 # changed, dist/ must equal a fresh render of the values file recorded when it
 # was built, and every existing target is copied into the backup directory. The
 # changes are then applied one item at a time: the old target is moved aside,
 # the new one put in place, and if any step fails every item is put back as it
-# was. Settings files, credentials, history, sessions, skills/synced,
-# skills/.system, and ~/.agents are never read or written.
+# was. Settings files, mcp_config.json, credentials, history, sessions,
+# skills/synced, skills/.system, and ~/.agents are never read or written.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -27,7 +29,7 @@ while [ $# -gt 0 ]; do
     --dry-run) dry=1 ;;
     --allow-ephemeral) allow_eph=1 ;;
     --require-local) require_local=1 ;;
-    -h|--help) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
   shift
@@ -37,6 +39,7 @@ root=$(repo_root)
 dist=${YUMI_DIST:-$root/dist}
 chome=$(claude_home)
 xhome=$(codex_home)
+ahome=$(antigravity_config)
 ephemeral_glob=${YUMI_EPHEMERAL_GLOB:-*/orca/workspaces/*}
 backup_root=${YUMI_BACKUP_DIR:-$HOME/.yumi-backup}/install-$(date +%Y%m%d-%H%M%S)
 need gomplate cmp sha256sum
@@ -47,7 +50,7 @@ case $root in $ephemeral_glob)
   [ "$allow_eph" -eq 1 ] || die "checkout $root is under a temporary worktree; install from the main checkout, or pass --allow-ephemeral" ;;
 esac
 
-[ -d "$dist/claude" ] && [ -d "$dist/codex" ] || die "$dist has no rendered files; run 'make build' first"
+[ -d "$dist/claude" ] && [ -d "$dist/codex" ] && [ -d "$dist/antigravity" ] || die "$dist has no rendered files; run 'make build' first"
 
 # --- which values produced dist/, and is dist/ still exactly that render?
 scratch=$(mktemp -d)
@@ -60,8 +63,8 @@ rollback() {
   local i d o
   for ((i = ${#applied[@]} - 1; i >= 0; i--)); do
     IFS=$YUMI_FS read -r d o <<<"${applied[i]}"
-    # Only remove what this run created: a path strictly inside one of the two homes.
-    case $d in "$chome"/?*|"$xhome"/?*) ;; *) log "install: not removing unexpected path '$d' during rollback"; continue ;; esac
+    # Only remove what this run created: a path strictly inside one of the three homes.
+    case $d in "$chome"/?*|"$xhome"/?*|"$ahome"/?*) ;; *) log "install: not removing unexpected path '$d' during rollback"; continue ;; esac
     case ${d##*/} in .|..) continue ;; esac
     rm -rf -- "$d" "$d.yumi-new" 2>/dev/null || true
     if [ -n "$o" ] && { [ -e "$o" ] || [ -L "$o" ]; }; then mv -- "$o" "$d" 2>/dev/null || log "could not restore $d; the original is at $o and in $backup_root"; fi
@@ -108,14 +111,22 @@ plan_copy() { # plan_copy <src> <dst> <label>
   if [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$1" "$2"; then unchanged=$((unchanged + 1))
   else actions+=("$1$YUMI_FS$2$YUMI_FS$3"); fi
 }
-# Prompts and agents.
+# Prompts, rules, and agents.
 plan_copy "$dist/claude/CLAUDE.md" "$chome/CLAUDE.md" "claude/CLAUDE.md"
 plan_copy "$dist/codex/AGENTS.md" "$xhome/AGENTS.md" "codex/AGENTS.md"
+plan_copy "$dist/antigravity/GEMINI.md" "$ahome/GEMINI.md" "antigravity/GEMINI.md"
+plan_copy "$dist/antigravity/skills.json" "$ahome/skills.json" "antigravity/skills.json"
 for f in "$dist"/claude/agents/*.md; do
   [ -f "$f" ] && plan_copy "$f" "$chome/agents/$(basename "$f")" "claude/agents/$(basename "$f")"
 done
 for f in "$dist"/codex/agents/*.toml; do
   [ -f "$f" ] && plan_copy "$f" "$xhome/agents/$(basename "$f")" "codex/agents/$(basename "$f")"
+done
+for f in "$dist"/antigravity/rules/*.md; do
+  [ -f "$f" ] && plan_copy "$f" "$ahome/rules/$(basename "$f")" "antigravity/rules/$(basename "$f")"
+done
+for f in "$dist"/antigravity/agents/*.md; do
+  [ -f "$f" ] && plan_copy "$f" "$ahome/agents/$(basename "$f")" "antigravity/agents/$(basename "$f")"
 done
 
 if [ "${#actions[@]}" -eq 0 ]; then

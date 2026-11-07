@@ -7,7 +7,7 @@
 # change the exit code. It writes nothing under the repo or the install homes
 # (scratch files live in a temporary directory).
 #
-# Environment: CLAUDE_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR, YUMI_DIST,
+# Environment: CLAUDE_HOME, CODEX_HOME, ANTIGRAVITY_HOME, CLAUDE_CONFIG_DIR, YUMI_DIST,
 # YUMI_SKILLS_ROOT (skill-state fixtures only; defaults to this repository).
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
@@ -24,6 +24,7 @@ root=$(repo_root)
 dist=${YUMI_DIST:-$root/dist}
 chome=$(claude_home)
 xhome=$(codex_home)
+ahome=$(antigravity_config)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 fails=0 warns=0
@@ -68,6 +69,14 @@ if [ -d "$fresh" ]; then
   for f in "$fresh"/codex/agents/*.toml; do
     [ -f "$f" ] && check_installed "$f" "$xhome/agents/$(basename "$f")" "codex agent $(basename "$f")"
   done
+  check_installed "$fresh/antigravity/GEMINI.md" "$ahome/GEMINI.md" "antigravity GEMINI.md"
+  check_installed "$fresh/antigravity/skills.json" "$ahome/skills.json" "antigravity skills.json"
+  for f in "$fresh"/antigravity/rules/*.md; do
+    [ -f "$f" ] && check_installed "$f" "$ahome/rules/$(basename "$f")" "antigravity rule $(basename "$f")"
+  done
+  for f in "$fresh"/antigravity/agents/*.md; do
+    [ -f "$f" ] && check_installed "$f" "$ahome/agents/$(basename "$f")" "antigravity agent $(basename "$f")"
+  done
 
   for f in "$fresh/codex/AGENTS.md" "$xhome/AGENTS.md"; do
     [ -f "$f" ] || continue
@@ -75,6 +84,18 @@ if [ -d "$fresh" ]; then
     if [ "$size" -ge 32768 ]; then fail "size: $f is $size bytes; Codex truncates AGENTS.md at 32768"
     else ok "size: $(basename "$(dirname "$f")")/AGENTS.md is $size bytes (limit 32768)"; fi
   done
+
+  # Antigravity truncates any single rule file over 24,000 bytes.
+  for f in "$fresh/antigravity/GEMINI.md" "$fresh"/antigravity/rules/*.md "$ahome/GEMINI.md" "$ahome"/rules/yumi-*.md; do
+    [ -f "$f" ] || continue
+    size=$(wc -c < "$f")
+    if [ "$size" -gt 24000 ]; then fail "size: $f is $size bytes; Antigravity truncates rule files at 24000"
+    else ok "size: antigravity $(basename "$f") is $size bytes (limit 24000)"; fi
+  done
+  # Antigravity also loads ~/.gemini/GEMINI.md; a second copy can contradict the installed one.
+  if [ -f "$(antigravity_home)/GEMINI.md" ]; then
+    warn "antigravity: $(antigravity_home)/GEMINI.md also exists and loads next to $ahome/GEMINI.md"
+  fi
 fi
 
 # --- skills: pinned sources, real shared content, Claude links and copy exceptions
@@ -119,7 +140,7 @@ if [ -f "$root/README.md" ] && git -C "$root" rev-parse --git-dir >/dev/null 2>&
 fi
 
 # --- settings drift (informational: the repo never writes these files)
-for p in claude codex; do
+for p in claude codex antigravity; do
   rep=$("$root/scripts/settings-drift.sh" "$p" 2>/dev/null || true)
   miss=$(awk '/^## In the template/{f=1;next} /^## /{f=0} f&&/^- `/{n++} END{print n+0}' <<<"$rep")
   diffc=$(awk '/^## Different values/{f=1;next} /^## /{f=0} f&&/^- `/{n++} END{print n+0}' <<<"$rep")

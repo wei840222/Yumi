@@ -27,7 +27,7 @@ while IFS= read -r f; do
 done < <(find "$out" -type f | sort)
 # TOML agents must parse; Markdown agents must keep a complete frontmatter.
 python3 -I - "$out" <<'PY' || status=1
-import glob, sys, tomllib
+import glob, json, os, re, sys, tomllib
 out = sys.argv[1]
 bad = 0
 for f in sorted(glob.glob(out + "/codex/agents/*.toml")):
@@ -41,7 +41,43 @@ for f in sorted(glob.glob(out + "/claude/agents/*.md")):
     keys = [l.split(":")[0] for l in parts[1].splitlines()] if len(parts) > 2 else []
     if keys != ["name", "description", "tools", "disallowedTools", "omitClaudeMd", "maxTurns"]:
         print(f"FAIL: {f}: frontmatter keys {keys}"); bad = 1
-for relative in ["claude/CLAUDE.md", "codex/AGENTS.md"]:
+# Antigravity: a misspelled or unknown name in `tools` can hang the subagent, so only
+# native tool names verified against agy 1.5.3 are accepted.
+NATIVE_TOOLS = {"read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web"}
+for f in sorted(glob.glob(out + "/antigravity/agents/*.md")):
+    text = open(f, encoding="utf-8").read()
+    parts = text.split("---\n")
+    lines = parts[1].splitlines() if len(parts) > 2 else []
+    keys = [l.split(":")[0] for l in lines]
+    if keys != ["name", "description", "tools", "subagent", "mainAgent"]:
+        print(f"FAIL: {f}: frontmatter keys {keys}"); bad = 1; continue
+    tools = [t.strip() for t in re.fullmatch(r"tools: \[(.*)\]", lines[2]).group(1).split(",")]
+    if not tools or not set(tools) <= NATIVE_TOOLS or {"edit_file", "write_file"} & set(tools):
+        print(f"FAIL: {f}: tools {tools} must be read-only native tools"); bad = 1
+    if lines[3:] != ["subagent: true", "mainAgent: false"]:
+        print(f"FAIL: {f}: a review/research leaf must be subagent-only: {lines[3:]}"); bad = 1
+for f in sorted(glob.glob(out + "/antigravity/rules/*.md")):
+    if not open(f, encoding="utf-8").read().startswith("---\ntrigger: always_on\n---\n"):
+        print(f"FAIL: {f}: rule files need always_on frontmatter"); bad = 1
+if sorted(os.path.basename(f) for f in glob.glob(out + "/antigravity/rules/*.md")) != ["yumi-delegation.md", "yumi-documentation.md"]:
+    print("FAIL: antigravity rules are not exactly yumi-delegation.md and yumi-documentation.md"); bad = 1
+for f in [out + "/antigravity/GEMINI.md"] + glob.glob(out + "/antigravity/rules/*.md"):
+    if os.path.getsize(f) > 24000:
+        print(f"FAIL: {f} exceeds the Antigravity 24000-byte rule cap"); bad = 1
+# The split must not lose a section: GEMINI.md plus the rules cover every H2 of the Claude prompt.
+def h2(path): return set(re.findall(r"^## (.+)$", open(path, encoding="utf-8").read(), re.M))
+claude_h2 = h2(out + "/claude/CLAUDE.md")
+agy_h2 = h2(out + "/antigravity/GEMINI.md")
+for f in glob.glob(out + "/antigravity/rules/*.md"): agy_h2 |= h2(f)
+agy_h2 = {"Skills" if s == "Skills and Research Tools" else s for s in agy_h2}
+if claude_h2 != agy_h2:
+    print(f"FAIL: antigravity prompt sections differ from Claude's: {sorted(claude_h2 ^ agy_h2)}"); bad = 1
+try:
+    entries = json.load(open(out + "/antigravity/skills.json"))["entries"]
+    assert len(entries) == 1 and os.path.isabs(entries[0]["path"]) and entries[0]["path"].endswith("/.agents/skills")
+except Exception as e:
+    print(f"FAIL: antigravity/skills.json: {e!r}"); bad = 1
+for relative in ["claude/CLAUDE.md", "codex/AGENTS.md", "antigravity/GEMINI.md"]:
     text = open(out + "/" + relative, encoding="utf-8").read()
     # Upstream treemd skills can include TUI examples. The shared prompt must
     # retain the agent's non-interactive invocation rule on both platforms.
