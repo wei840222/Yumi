@@ -80,7 +80,16 @@ if [ -d "$fresh" ]; then
 
   # Codex reads the global AGENTS.md in full; project_doc_max_bytes caps only project
   # files, and Codex 0.168+ warns when global plus project instructions exceed it.
-  doc_budget=$(sed -n 's/^project_doc_max_bytes[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$xhome/config.toml" 2>/dev/null | head -1 || true)
+  # Parse with tomllib: TOML allows `65_536`, indentation, and same-named keys in tables.
+  doc_budget=$(python3 -I - "$xhome/config.toml" <<'PY' 2>/dev/null || true
+import sys, tomllib
+try:
+    value = tomllib.load(open(sys.argv[1], 'rb')).get('project_doc_max_bytes')
+except (OSError, tomllib.TOMLDecodeError):
+    value = None
+print(value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 32768)
+PY
+)
   doc_budget=${doc_budget:-32768}
   for f in "$fresh/codex/AGENTS.md" "$xhome/AGENTS.md"; do
     [ -f "$f" ] || continue

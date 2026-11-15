@@ -28,7 +28,7 @@ A `403 insufficientPermissions` with no `tasks` in that account's `gog auth list
 
 ## Hand work off
 
-1. List the recipient list (`gog tasks list <listId> --all`) and look for a task about the same request, matching a distinctive URL, PR, or identifier. When one exists, verify and report it instead of adding another.
+1. List the recipient list including closed tasks (`gog tasks list <listId> --all --show-completed --show-hidden`) and look for a task about the same request, matching a distinctive URL, PR, or identifier. When one exists, verify and report it instead of adding another.
 2. Add one task per request. Title: one sentence naming the action. Notes: background, links, the exact ask, what counts as done, where to write the result, and any deadline Baby gave. Pass multi-line notes through a heredoc or file, since `\n` inside `--notes "..."` stays literal. Set `--due` (`YYYY-MM-DD`) only for a known date.
 3. Read the task back with `gog tasks get <listId> <taskId>` using the returned ID. Done when `status` is `needsAction`, the title matches, the notes match after stripping trailing newlines on both sides, and `webViewLink` is present. If a check after `add` fails, reconcile with the returned ID before any retry, so a second `add` never duplicates the task.
 4. Report the verified title, status, and `webViewLink`. For urgent work, also use the recipient's live channel (`openclaw agent`, an Orca worker), since a task waits until its recipient next checks.
