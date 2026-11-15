@@ -129,7 +129,13 @@ mv "$m/skills-lock.json" "$m/skills-lock.saved"; run_doctor
 t "missing lock is rejected" says 'FAIL  skills-lock.json:'
 mv "$m/skills-lock.saved" "$m/skills-lock.json"
 head -c 40000 /dev/zero | tr '\0' x > "$CODEX_HOME/AGENTS.md"; run_doctor
-t "oversized AGENTS.md is reported" says 'size: .*AGENTS.md is 40000 bytes'
+t "an AGENTS.md above project_doc_max_bytes is a warning" says 'warn  size: .*AGENTS.md is 40000 bytes'
+cp "$CODEX_HOME/config.toml" "$tmp/config.saved" 2>/dev/null || : > "$tmp/config.saved"
+printf '  project_doc_max_bytes = 65_536\n[profiles.x]\nproject_doc_max_bytes = 10\n' > "$CODEX_HOME/config.toml"; run_doctor
+t "a raised project_doc_max_bytes covers a large AGENTS.md" says 'ok    size: .*AGENTS.md is 40000 bytes \(project_doc_max_bytes 65536\)'
+printf '[profiles.x]\nproject_doc_max_bytes = 65536\n' > "$CODEX_HOME/config.toml"; run_doctor
+t "a table-scoped project_doc_max_bytes is not the root setting" says 'warn  size: .*AGENTS.md is 40000 bytes, at or above project_doc_max_bytes \(32768\)'
+cp "$tmp/config.saved" "$CODEX_HOME/config.toml"
 reinstall
 printf '\n[missing](not-tracked.md)\n' >> "$m/README.md"; run_doctor
 t "README links to untracked files are rejected" says 'README points at files that are not tracked'

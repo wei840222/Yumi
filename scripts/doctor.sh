@@ -78,11 +78,24 @@ if [ -d "$fresh" ]; then
     [ -f "$f" ] && check_installed "$f" "$ahome/agents/$(basename "$f")" "antigravity agent $(basename "$f")"
   done
 
+  # Codex reads the global AGENTS.md in full; project_doc_max_bytes caps only project
+  # files, and Codex 0.168+ warns when global plus project instructions exceed it.
+  # Parse with tomllib: TOML allows `65_536`, indentation, and same-named keys in tables.
+  doc_budget=$(python3 -I - "$xhome/config.toml" <<'PY' 2>/dev/null || true
+import sys, tomllib
+try:
+    value = tomllib.load(open(sys.argv[1], 'rb')).get('project_doc_max_bytes')
+except (OSError, tomllib.TOMLDecodeError):
+    value = None
+print(value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 32768)
+PY
+)
+  doc_budget=${doc_budget:-32768}
   for f in "$fresh/codex/AGENTS.md" "$xhome/AGENTS.md"; do
     [ -f "$f" ] || continue
     size=$(wc -c < "$f")
-    if [ "$size" -ge 32768 ]; then fail "size: $f is $size bytes; Codex truncates AGENTS.md at 32768"
-    else ok "size: $(basename "$(dirname "$f")")/AGENTS.md is $size bytes (limit 32768)"; fi
+    if [ "$size" -ge "$doc_budget" ]; then warn "size: $f is $size bytes, at or above project_doc_max_bytes ($doc_budget); raise it in config.toml so project AGENTS.md files still fit"
+    else ok "size: $(basename "$(dirname "$f")")/AGENTS.md is $size bytes (project_doc_max_bytes $doc_budget)"; fi
   done
 
   # Antigravity truncates any single rule file over 24,000 bytes.

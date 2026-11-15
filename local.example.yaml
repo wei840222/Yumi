@@ -11,6 +11,8 @@ features:
   gitea: false
   # Include the workflow for sending a PR to a reviewer agent through the OpenClaw CLI (needs features.gitea).
   review_agent: false
+  # Include the workflow for handing settled implementation steps to a Codex worker via Orca or `codex exec` (Claude Code and Antigravity only).
+  codex_worker: false
 
 review_agent:
   name: Reviewer

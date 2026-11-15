@@ -66,11 +66,13 @@ for dir in "$root"/src/agents/*/; do
   render_agent antigravity "$dir" "$dir/antigravity.md.tmpl" "$dist/antigravity/agents/$name.md"
 done
 
-# Codex reads at most project_doc_max_bytes (32 KiB by default) of AGENTS.md.
+# Codex reads the global AGENTS.md in full; project_doc_max_bytes (32 KiB by
+# default) truncates only project AGENTS.md files. Codex 0.168+ warns when global
+# plus project instructions exceed that setting, so flag the size without failing.
 agents_md=$dist/codex/AGENTS.md
 if [ -f "$agents_md" ]; then
   size=$(wc -c < "$agents_md")
-  [ "$size" -lt 32768 ] || die "$agents_md is $size bytes; Codex truncates at 32768"
+  [ "$size" -lt 32768 ] || log "note: $agents_md is $size bytes; set project_doc_max_bytes above it in ~/.codex/config.toml (see templates/codex/config.toml)"
 fi
 
 # Antigravity truncates a rule file over 24,000 bytes on a line boundary, which

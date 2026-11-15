@@ -29,6 +29,8 @@
 
 `features.review_agent` 開啟時（需同時開 `features.gitea`），共用的委派段（`src/prompt/partials/delegation.md`）會多一節「Review by <name>」，三個平台同步：開 PR、用 API 指定 reviewer、**再用 `openclaw agent` 實際請審查代理看**、在有上限的背景等待中只採計該審查者針對固定 commit、且 PR 目前 head 仍是該 commit 的決議，之後的修正、推送、回覆與合併都不擴權：只在你的請求與既有授權涵蓋時才做。審查者名稱、Gitea 帳號與 `openclaw` agent id 寫在 `local.yaml` 的 `review_agent`，開啟時三個欄位都必填（空值會讓 build 失敗），審查者的 Gitea 帳號也會納入 `make hygiene` 的個人值掃描；預設關閉，公開版不含這一節。
 
+`features.codex_worker` 開啟時，委派段會多一節「Execution by Codex」，只在 Claude Code 與 Antigravity 渲染，Codex 本身不包含。已議定計畫的實作步驟會透過 Orca 的 `orchestration` worker（`--agent codex`）派工；在 Orca 之外則使用 `codex exec`，搭配 `workspace-write` sandbox。Yumi 保留規劃、審查與驗收，Codex 只編輯檔案，不做 commit 或 push；預設關閉，公開版不含這一節。
+
 ---
 
 ## ✨ 核心特色
@@ -98,7 +100,7 @@
 │   ├── agents/               # gate、librarian：body.md.tmpl + partials/ + meta.yaml + 三個平台的外框
 │   ├── antigravity/          # skills.json.tmpl：宣告 Antigravity 要掃描的共用 skills 目錄
 │   └── handoff/              # 交接 prompt：claude.md、codex.md、antigravity.md
-├── skills/                   # 6 個本地／改寫 skill（真實檔案，持續追蹤）
+├── skills/                   # 7 個本地／改寫 skill（真實檔案，持續追蹤）
 ├── .agents/skills/           # 原生 CLI 從 lock 還原的專案技能（下載產物，不進版控）
 ├── templates/                # 設定檔範本（去識別化）：claude/settings.json、codex/config.toml、antigravity/mcp_config.json
 └── scripts/                  # build、install、doctor、handoff、hygiene 與測試
@@ -129,7 +131,7 @@ Claude Code 設定 `CLAUDE_CONFIG_DIR` 時，表中的 Claude skills 路徑改�
 
 ## 🧰 技能庫清單 (Skills)
 
-本環境收錄 **70 個技能**：63 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，6 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。先列原有 31 個技能、25 個 Addy 工程技能，再列此次新增的 14 個 Matt 技能；外部下載內容只留在本機，不隨本 repo 分發：
+本環境收錄 **71 個技能**：63 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，7 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。先列原有 31 個技能、25 個 Addy 工程技能，再列此次新增的 14 個 Matt 技能；外部下載內容只留在本機，不隨本 repo 分發：
 
 | 技能名稱 | 來源 | 技能簡述 |
 | :------- | :--- | :------- |
@@ -147,6 +149,7 @@ Claude Code 設定 `CLAUDE_CONFIG_DIR` 時，表中的 Claude skills 路徑改�
 | **diverge** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 先從多個觀點評估複雜問題，再整合為有理由的結論。 |
 | **freud-skill** | [alchaincyf/freud-skill](https://github.com/alchaincyf/freud-skill)（CLI 釘選） | 為 AI 做認知調優：處理複雜任務前的「認知準備」，以及用精神分析手法診斷 prompt／skill 的衝突與隱含規則。 |
 | **gitea** | [`@wei840222/gitea`](https://clawhub.ai/wei840222/skills/gitea) | Gitea `tea` CLI 操作技能，用於管理 Issue、PR、Release 與儲存庫（提示規定一律明確帶 `--login`，值來自 `local.yaml`）。 |
+| **gog-tasks-handoff** | 改寫自 OpenClaw（Ani）的同名技能 | 透過 `gog` CLI 的 Google Tasks 跨代理交接（管道分流寫在提示的 Handoff Channels）：依收件者清單開單、讀回驗證、讀取回覆與結案，開單不等於對外行動的授權。 |
 | **handoff** | [mattpocock/skills](https://github.com/mattpocock/skills)（CLI 釘選） | 把目前對話濃縮成交接文件，讓另一個代理接手。 |
 | **hindsight-coding-agent** | Hindsight 安裝程式寫入（external，不由本 repo 安裝） | 說明這台機器的 Hindsight 記憶如何運作與設定。 |
 | **huashu-design** | [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design)（CLI 釘選） | 用 HTML 做高保真原型、投影片、動畫與設計評審（先出三個方向再執行）。體積大（約 41 MB）；雲端 TTS 需自備金鑰，見上游 `SECURITY.md`。 |
@@ -344,7 +347,7 @@ make skills-install
 npx skills add https://github.com/vercel-labs/skills --skill find-skills
 ```
 
-這是「來源 URL ＋ `--skill`」的用法範例，並未把 `find-skills` 加入上述 70 個技能。要納入本專案的可重建清單，仍需改用固定的 CLI 版本與審查過的完整來源 SHA，檢查產生的 lock，再套用全域安裝。
+這是「來源 URL ＋ `--skill`」的用法範例，並未把 `find-skills` 加入上述 71 個技能。要納入本專案的可重建清單，仍需改用固定的 CLI 版本與審查過的完整來源 SHA，檢查產生的 lock，再套用全域安裝。
 
 ---
 

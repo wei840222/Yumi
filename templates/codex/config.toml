@@ -4,6 +4,11 @@
 
 model_reasoning_effort = "high"
 
+# The global AGENTS.md is read in full, but this budget also has to hold project
+# AGENTS.md files, and Codex 0.168+ warns when global plus project instructions
+# exceed it. Keep it well above the installed ~/.codex/AGENTS.md.
+project_doc_max_bytes = 65536
+
 [features]
 hooks = true
 

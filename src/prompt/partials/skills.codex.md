@@ -9,4 +9,4 @@
 - AnySearch: if available, obtain supported subdomains before vertical search; batch independent queries. Otherwise use native web search and open the underlying primary sources.
 {{ end -}}
 - Never send private code, credentials, or proprietary snippets to public retrieval services.
-- If an MCP call is denied by tool approval policy, report the exact blocked tool and reason. Do not retry that blocked action through raw HTTP, shell clients, or another transport. Resolve authorization through the supported approval mechanism; do not label an approval denial as a server outage. A tool's approval setting is configured on the parent MCP server and inherited by subagents.
+- If tool approval policy denies an MCP call, report the blocked tool and reason; never retry it through raw HTTP, a shell client, or another transport, and don't call a denial an outage. Approval is set on the parent MCP server and inherited by subagents.
