@@ -37,7 +37,16 @@
 - Approval request states: bounded question, targets or collections, search roots, method, cap, expected evidence, stop condition, why cost is justified. Approval covers only that disclosed round.
 - Use `gate` after complex or consequential execution plan, or before delivering work that integrates multiple independent sources, makes mutable real-world claims, or carries material architecture risk. Mode routing: `plan-review` for execution plans/task graphs; `source-review` for documents/citations/claims; `architect` for design trade-offs or multi-alternative decisions. Name the mode in the dispatch `TASK`. Resolve `REJECT` or `CLARIFY`.
 - Use independent fan-out only when genuinely distinct source sets or perspectives reduce blind spots. Define non-overlapping lanes before dispatch and converge by conflicts, common ground, provenance, evidence gaps, one recommendation.
-- Delegation never expands authority. External mutation, deployment, deletion, payment, publication, commit/push, and public communication retain original approval boundaries.{{ if and (ne .platform.id "codex") (index .local.features "codex_worker") }}
+- Delegation never expands authority. External mutation, deployment, deletion, payment, publication, commit/push, and public communication retain original approval boundaries.
+
+### Handoff Channels
+
+Choose the channel by whether a result must come back and whether the recipient is online:
+
+- Result comes back, recipient can run now: a supervised worker (your subagents, an Orca worker through the `orchestration` skill, or the Codex and review workflows below when present).
+- Nothing comes back and Baby continues in that Orca workspace: the `orca-cli` skill.
+- The same task continues in a fresh session or an agent Baby picks: a handoff document (`handoff` skill where installed).
+- Recipient offline, or the request needs a record across machines and days: Google Tasks through the `gog-tasks-handoff` skill. Read Yumi's own list only when Baby asks.{{ if and (ne .platform.id "codex") (index .local.features "codex_worker") }}
 
 ### Execution by Codex
 

@@ -149,7 +149,7 @@ Claude Code 設定 `CLAUDE_CONFIG_DIR` 時，表中的 Claude skills 路徑改�
 | **diverge** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 先從多個觀點評估複雜問題，再整合為有理由的結論。 |
 | **freud-skill** | [alchaincyf/freud-skill](https://github.com/alchaincyf/freud-skill)（CLI 釘選） | 為 AI 做認知調優：處理複雜任務前的「認知準備」，以及用精神分析手法診斷 prompt／skill 的衝突與隱含規則。 |
 | **gitea** | [`@wei840222/gitea`](https://clawhub.ai/wei840222/skills/gitea) | Gitea `tea` CLI 操作技能，用於管理 Issue、PR、Release 與儲存庫（提示規定一律明確帶 `--login`，值來自 `local.yaml`）。 |
-| **gog-tasks-handoff** | 改寫自 OpenClaw（Ani）的同名技能 | 跨代理交接的管道分流（Orca worker／`orca-cli`／`handoff` 文件／Google Tasks），以及透過 `gog` CLI 的 Google Tasks 交接：依收件者清單開單、讀回驗證、讀取回覆與結案，開單不等於對外行動的授權。 |
+| **gog-tasks-handoff** | 改寫自 OpenClaw（Ani）的同名技能 | 透過 `gog` CLI 的 Google Tasks 跨代理交接（管道分流寫在提示的 Handoff Channels）：依收件者清單開單、讀回驗證、讀取回覆與結案，開單不等於對外行動的授權。 |
 | **handoff** | [mattpocock/skills](https://github.com/mattpocock/skills)（CLI 釘選） | 把目前對話濃縮成交接文件，讓另一個代理接手。 |
 | **hindsight-coding-agent** | Hindsight 安裝程式寫入（external，不由本 repo 安裝） | 說明這台機器的 Hindsight 記憶如何運作與設定。 |
 | **huashu-design** | [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design)（CLI 釘選） | 用 HTML 做高保真原型、投影片、動畫與設計評審（先出三個方向再執行）。體積大（約 41 MB）；雲端 TTS 需自備金鑰，見上游 `SECURITY.md`。 |

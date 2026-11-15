@@ -78,11 +78,15 @@ if [ -d "$fresh" ]; then
     [ -f "$f" ] && check_installed "$f" "$ahome/agents/$(basename "$f")" "antigravity agent $(basename "$f")"
   done
 
+  # Codex reads the global AGENTS.md in full; project_doc_max_bytes caps only project
+  # files, and Codex 0.168+ warns when global plus project instructions exceed it.
+  doc_budget=$(sed -n 's/^project_doc_max_bytes[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$xhome/config.toml" 2>/dev/null | head -1 || true)
+  doc_budget=${doc_budget:-32768}
   for f in "$fresh/codex/AGENTS.md" "$xhome/AGENTS.md"; do
     [ -f "$f" ] || continue
     size=$(wc -c < "$f")
-    if [ "$size" -ge 32768 ]; then fail "size: $f is $size bytes; Codex truncates AGENTS.md at 32768"
-    else ok "size: $(basename "$(dirname "$f")")/AGENTS.md is $size bytes (limit 32768)"; fi
+    if [ "$size" -ge "$doc_budget" ]; then warn "size: $f is $size bytes, at or above project_doc_max_bytes ($doc_budget); raise it in config.toml so project AGENTS.md files still fit"
+    else ok "size: $(basename "$(dirname "$f")")/AGENTS.md is $size bytes (project_doc_max_bytes $doc_budget)"; fi
   done
 
   # Antigravity truncates any single rule file over 24,000 bytes.
