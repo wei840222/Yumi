@@ -114,7 +114,7 @@
 | :-- | :-- | :-- | :-- | :-- |
 | 主提示 | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | `~/.gemini/config/GEMINI.md` + `rules/yumi-delegation.md`、`rules/yumi-documentation.md` | 複製渲染結果 |
 | 子代理 | `~/.claude/agents/*.md` | `~/.codex/agents/*.toml` | `~/.gemini/config/agents/*.md` | 複製渲染結果 |
-| 共用 skills（67 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 由 `~/.gemini/config/skills.json` 宣告 `~/.agents/skills` | 原生 CLI 全域安裝，採預設 symlink 模式；`skills.json` 隨提示複製 |
+| 共用 skills（68 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 由 `~/.gemini/config/skills.json` 宣告 `~/.agents/skills` | 原生 CLI 全域安裝，採預設 symlink 模式；`skills.json` 隨提示複製 |
 | `qmd`／`handoff` 例外 | `~/.claude/skills/<name>` 實體副本 | 保留 `~/.codex/skills/<name>` 客製版 | 不安裝 | 只對 Claude Code 使用原生 CLI `--copy` |
 | 設定檔 | `settings.json` | `config.toml` | `mcp_config.json`（MCP 伺服器與認證 header） | **不寫入**；只比對並交給 `make handoff` |
 
@@ -230,7 +230,7 @@ Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0
 將下列整行貼到 Claude Code、Codex 或 Antigravity CLI，讓代理帶你完成三個平台的安裝與設定；提示安裝與 skills 安裝分開執行，過程中會請你確認全域 skills 的覆寫範圍、個人值與設定檔變更：
 
 ```text
-請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、規則與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、rules、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後執行 make skills-install，讓 67 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd/handoff 僅安裝 Claude 實體副本並保留 Codex 客製版；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
+請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、規則與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、rules、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後執行 make skills-install，讓 68 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd/handoff 僅安裝 Claude 實體副本並保留 Codex 客製版；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
 ```
 
 ### 1. 取得與準備
@@ -270,7 +270,7 @@ make skills-install            # 還原專案技能，再安裝共用實體內�
 
 `make skills-install` 先還原外部技能，再用原生 `add` 安裝兩組本機來源：`.agents/skills/` 與 `skills/`。外部技能名稱明確取自 lock，不會把下載目錄殘留的其他技能一併安裝；本地清單取直接包含 `SKILL.md` 且未列於 lock 的 `skills/` 子目錄，忽略已由 lock 管理、僅為舊連結保留的實體目錄；測試另確認這份清單與 Git 追蹤的本地來源一致。
 
-共用的 **67 項**（61 項外部、6 項本地）以 `-g -a codex claude-code -y` 安裝，省略 `--copy`，由原生 CLI 在 `~/.agents/skills/<name>` 寫入實體內容，並建立 Claude Code 的個別 symlink。全域實體內容是從來源安裝出的副本，並非指回本 repo 的連結；更動 repo 不會即時改變全域安裝。兩平台讀取同一份全域內容，因此直接修改全域技能會同時影響兩者，且重新安裝時可能被覆寫。
+共用的 **68 項**（61 項外部、7 項本地）以 `-g -a codex claude-code -y` 安裝，省略 `--copy`，由原生 CLI 在 `~/.agents/skills/<name>` 寫入實體內容，並建立 Claude Code 的個別 symlink。全域實體內容是從來源安裝出的副本，並非指回本 repo 的連結；更動 repo 不會即時改變全域安裝。兩平台讀取同一份全域內容，因此直接修改全域技能會同時影響兩者，且重新安裝時可能被覆寫。
 
 ```text
 來源（repo）                        全域安裝
