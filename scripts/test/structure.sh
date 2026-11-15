@@ -129,5 +129,27 @@ else
   printf 'FAIL: a gitea-on values file without the review_agent keys no longer builds\n'; status=1
 fi
 
+# Codex execution is opt-in and only appears on the platforms that dispatch it.
+codex_worker_files=(claude/CLAUDE.md codex/AGENTS.md antigravity/GEMINI.md antigravity/rules/yumi-delegation.md)
+for f in "${codex_worker_files[@]}"; do
+  if grep -q '### Execution by Codex' "$out/$f"; then printf 'FAIL: %s has the Codex workflow with features.codex_worker=false\n' "$f"; status=1; fi
+done
+worker_values=$(mktemp --suffix=.yaml); worker_dist=$(mktemp -d)
+trap 'rm -rf "$out" "$on_values" "$on_dist" "$legacy_values" "$legacy_dist" "$worker_values" "$worker_dist"' EXIT
+sed 's/^  codex_worker: false/  codex_worker: true/' "$root/local.example.yaml" > "$worker_values"
+if YUMI_LOCAL="$worker_values" YUMI_DIST="$worker_dist" "$root/scripts/build.sh" 2>/dev/null; then
+  for f in "${codex_worker_files[@]}"; do
+    case "$f" in
+      claude/CLAUDE.md|antigravity/rules/yumi-delegation.md)
+        grep -q '### Execution by Codex' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Codex workflow when enabled\n' "$f"; status=1; } ;;
+      *)
+        if grep -q '### Execution by Codex' "$worker_dist/$f"; then printf 'FAIL: %s has the Codex workflow on an excluded platform file\n' "$f"; status=1; fi ;;
+    esac
+    if grep -q '{{' "$worker_dist/$f"; then printf 'FAIL: %s has unrendered template syntax with features.codex_worker=true\n' "$f"; status=1; fi
+  done
+else
+  printf 'FAIL: build with features.codex_worker=true failed (size cap?)\n'; status=1
+fi
+
 [ "$status" -eq 0 ] && pass "example build is generic, fully rendered, and structurally valid"
 exit "$status"
