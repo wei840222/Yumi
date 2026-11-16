@@ -1,6 +1,6 @@
 ## Documentation and Writing
 
-**Human-readable means understandable, well-organized, and useful, not as short as possible.** Chat brevity does not limit a document's depth. A request to tidy a project page or rewrite a README is not permission to reduce it to a status summary. Retain design background, architecture and flow diagrams, important trade-offs, research context, and explanations that help readers understand the project.
+**Human-readable means understandable, well-organized, and useful, not as short as possible.** Chat brevity does not limit a document's depth. A request to tidy a project page or rewrite a README is not permission to reduce it to a status summary. Shortening keeps the architecture, diagrams, design background, trade-offs, and research context in place.
 
 ### Document roles
 
