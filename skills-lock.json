@@ -9,6 +9,13 @@
       "computedHash": "0bb71c7bc655fdaf8135f626b914dd430e37aadf370ff978472f4dc7350f9c4f",
       "installMode": "copy"
     },
+    "anydoc": {
+      "source": "clawhub.ai",
+      "sourceUrl": "https://clawhub.ai/wei840222/skills/anydoc",
+      "sourceType": "well-known",
+      "computedHash": "a71721149d4fd560a531b086ebf082f84c16c5e7271ac40506fa66411c9e791d",
+      "wellKnownDigest": "sha256:af03548d8c44b6987a58b5d46fecf1310b14dd27305da631ac7b2637714a094c"
+    },
     "api-and-interface-design": {
       "source": "addyosmani/agent-skills",
       "ref": "301b02b12bff98e4688e6984af6556802322bbde",
@@ -80,6 +87,13 @@
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "computedHash": "aa11a96c08451f4ff86052d5da94004a8c97bb4ea41b2ac8a4300c189f66c89c",
       "installMode": "copy"
+    },
+    "codegraph": {
+      "source": "clawhub.ai",
+      "sourceUrl": "https://clawhub.ai/wei840222/skills/codegraph",
+      "sourceType": "well-known",
+      "computedHash": "df355c873e12367d364509105c8d1f636f8679dcf76f659910dde65b91590480",
+      "wellKnownDigest": "sha256:a879479f862b0ffc2256fb90b78bac2e975efe56d50c01db6b3487a578c90e58"
     },
     "compare": {
       "source": "wei840222/omni-skills",

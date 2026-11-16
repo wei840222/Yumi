@@ -8,6 +8,31 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(process.env.YUMI_SKILLS_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'));
 const safeName = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const clawhubPage = /^https:\/\/clawhub\.ai\/([A-Za-z0-9][A-Za-z0-9._-]*)\/skills\/([A-Za-z0-9][A-Za-z0-9._-]*)$/;
+
+function validGithub(entry) {
+  return entry.sourceType === 'github'
+      && /^[\w.-]+\/[\w.-]+$/.test(entry.source)
+      && /^[a-f0-9]{40}$/.test(entry.ref)
+      && /^[a-f0-9]{64}$/.test(entry.computedHash)
+      && entry.installMode === 'copy'
+      && typeof entry.skillPath === 'string'
+      && /^(?:[\w.-]+\/)*SKILL\.md$/.test(entry.skillPath)
+      && !entry.skillPath.split('/').some(part => part === '..' || part === '.');
+}
+
+// ClawHub pages publish an Agent Skills discovery index. The lock pins that
+// page and the archive digest; the slug must be the installed skill name.
+function validWellKnown(name, entry) {
+  const page = typeof entry.sourceUrl === 'string' ? clawhubPage.exec(entry.sourceUrl) : null;
+  return entry.sourceType === 'well-known'
+      && entry.source === 'clawhub.ai'
+      && page
+      && page[2] === name
+      && /^[a-f0-9]{64}$/.test(entry.computedHash)
+      && /^sha256:[a-f0-9]{64}$/.test(entry.wellKnownDigest);
+}
+
 let lock;
 try {
   lock = JSON.parse(await readFile(join(root, 'skills-lock.json'), 'utf8'));
@@ -15,14 +40,7 @@ try {
     throw new Error('expected version 1 and a skills object');
   }
   for (const [name, entry] of Object.entries(lock.skills)) {
-    if (!safeName.test(name) || !entry || entry.sourceType !== 'github'
-        || !/^[\w.-]+\/[\w.-]+$/.test(entry.source)
-        || !/^[a-f0-9]{40}$/.test(entry.ref)
-        || !/^[a-f0-9]{64}$/.test(entry.computedHash)
-        || entry.installMode !== 'copy'
-        || typeof entry.skillPath !== 'string'
-        || !/^(?:[\w.-]+\/)*SKILL\.md$/.test(entry.skillPath)
-        || entry.skillPath.split('/').some(part => part === '..' || part === '.')) {
+    if (!safeName.test(name) || !entry || !(validGithub(entry) || validWellKnown(name, entry))) {
       throw new Error(`invalid or unpinned entry: ${name}`);
     }
   }

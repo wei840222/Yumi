@@ -92,7 +92,7 @@
 .
 ├── AGENTS.md                 # 本 repo 的代理維護指引；不是渲染到使用者家目錄的全域主提示
 ├── Makefile                  # build、install、doctor、handoff 等入口（run `make help`）
-├── skills-lock.json          # 原生 skills CLI 產生：64 個外部 skills 的完整 commit SHA 與內容雜湊
+├── skills-lock.json          # 原生 skills CLI 產生：66 個外部 skills（64 個 git SHA、2 個 ClawHub well-known digest）
 ├── local.example.yaml        # 個人值的通用預設；複製成 local.yaml 後填入自己的值
 ├── platforms/                # claude.yaml、codex.yaml、antigravity.yaml：平台描述
 ├── src/
@@ -100,7 +100,7 @@
 │   ├── agents/               # gate、librarian：body.md.tmpl + partials/ + meta.yaml + 三個平台的外框
 │   ├── antigravity/          # skills.json.tmpl：宣告 Antigravity 要掃描的共用 skills 目錄
 │   └── handoff/              # 交接 prompt：claude.md、codex.md、antigravity.md
-├── skills/                   # 6 個本地／改寫 skill（真實檔案，持續追蹤）
+├── skills/                   # 4 個本地／改寫 skill（真實檔案，持續追蹤）
 ├── .agents/skills/           # 原生 CLI 從 lock 還原的專案技能（下載產物，不進版控）
 ├── templates/                # 設定檔範本（去識別化）：claude/settings.json、codex/config.toml、antigravity/mcp_config.json
 └── scripts/                  # build、install、doctor、handoff、hygiene 與測試
@@ -131,16 +131,16 @@ Claude Code 設定 `CLAUDE_CONFIG_DIR` 時，表中的 Claude skills 路徑改�
 
 ## 🧰 技能庫清單 (Skills)
 
-本環境收錄 **71 個技能**：64 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，6 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。先列原有 31 個技能、25 個 Addy 工程技能，再列此次新增的 14 個 Matt 技能；外部下載內容只留在本機，不隨本 repo 分發：
+本環境收錄 **71 個技能**：66 個外部技能由原生 CLI 的專案 `skills-lock.json` 釘選與還原，4 個本地／改寫技能繼續放在 `skills/`，1 個由 Hindsight 安裝程式負責。先列原有 31 個技能、25 個 Addy 工程技能，再列此次新增的 14 個 Matt 技能；外部下載內容只留在本機，不隨本 repo 分發：
 
 | 技能名稱 | 來源 | 技能簡述 |
 | :------- | :--- | :------- |
 | **analyze** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 以結構化框架分析資料、程式碼、決策，協助排序優先順序與質疑假設。 |
-| **anydoc** | [`@wei840222/anydoc`](https://clawhub.ai/wei840222/skills/anydoc) | 各類文件格式 (Word, PPT, Excel, PDF, EPUB, RTF) 轉 GitHub Markdown 工具。 |
+| **anydoc** | [`clawhub.ai/wei840222/skills/anydoc`](https://clawhub.ai/wei840222/skills/anydoc)（CLI well-known 釘選，archive 1.0.0） | 各類文件格式 (Word, PPT, Excel, PDF, EPUB, RTF) 轉 GitHub Markdown 工具。 |
 | **architecture-diagram** | [Cocoon-AI/architecture-diagram-generator](https://github.com/Cocoon-AI/architecture-diagram-generator)（CLI 釘選） | 產生深色主題、可獨立開啟的 HTML＋SVG 系統架構圖（基礎設施、雲端、資安、網路拓撲）。 |
 | **book-to-skill** | [virgiliojr94/book-to-skill](https://github.com/virgiliojr94/book-to-skill)（CLI 釘選） | 把書籍與文件（PDF、EPUB、DOCX 等）轉成結構化的 agent skill，萃取框架、心智模型、原則與反模式。 |
 | **buddhist-method** | [nai0om/buddhist-method](https://github.com/nai0om/buddhist-method)（CLI 釘選） | 把佛教的認識論與決策原則當作工作紀律，改善推理品質、抑制幻覺、在壓力下穩定除錯。 |
-| **codegraph** | 本機安裝 | 以預先建好的本機程式碼圖譜回答程式碼問題：符號來源、呼叫路徑、變更影響與受影響測試。 |
+| **codegraph** | [`clawhub.ai/wei840222/skills/codegraph`](https://clawhub.ai/wei840222/skills/codegraph)（CLI well-known 釘選，archive 1.0.1） | 以預先建好的本機程式碼圖譜回答程式碼問題：符號來源、呼叫路徑、變更影響與受影響測試。 |
 | **compare** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 加權準則、研究對等檢查與信心水準的多選項比較。 |
 | **cx** | [ind-igo/cx](https://github.com/ind-igo/cx)（CLI 釘選） | 語意化程式碼導航工具 (`cx` CLI)，在閱讀大檔前快速探索符號定義、呼叫鏈與參照。 |
 | **darwin-skill** | [alchaincyf/darwin-skill](https://github.com/alchaincyf/darwin-skill)（CLI 釘選） | 自動優化其他 skill 的工具（九維度評分、驗證閘門、人工檢查點）；**會修改 `SKILL.md`**；兩平台共用全域實體內容，修改會同時影響兩者，若要保留修改，需明確帶回對應的來源或工作副本。 |
@@ -217,7 +217,7 @@ Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0
 | **domain-modeling** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/domain-modeling/SKILL.md) | 支援技能：釐清領域術語與具體案例，維護 glossary 與必要的 ADR。 |
 | **codebase-design** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/codebase-design/SKILL.md) | 支援技能：提供 deep module、interface、seam 等架構設計詞彙與可測試性原則。 |
 
-`analyze`、`compare`、`diverge`、`plan`、`synthesize` 從本地副本改為 `omni-skills` 的歷史 commit：選用與原有完整技能目錄逐位元組相同的版本，保留既有內容與 metadata，並非升級到該 repo 的最新版。`qmd`、`treemd`、`cx` 則採用經確認的上游技能版本。剩下六個本地技能為 `anydoc`、`codegraph`、`gitea`、`gog-tasks-handoff`、`in-depth-research`、`yumi-persona`；其中 `in-depth-research` 保留 AnySearch／`synthesize` 的本地路由調整。
+`analyze`、`compare`、`diverge`、`plan`、`synthesize` 從本地副本改為 `omni-skills` 的歷史 commit：選用與原有完整技能目錄逐位元組相同的版本，保留既有內容與 metadata，並非升級到該 repo 的最新版。`qmd`、`treemd`、`cx` 則採用經確認的上游技能版本。剩下四個本地技能為 `gitea`、`gog-tasks-handoff`、`in-depth-research`、`yumi-persona`；其中 `in-depth-research` 保留 AnySearch／`synthesize` 的本地路由調整。`anydoc` 與 `codegraph` 改由 ClawHub 的 Agent Skills discovery 索引安裝，lock 釘的是頁面網址與 archive digest，不再追蹤 `skills/` 裡的副本。
 
 技能內容與工具程式分開管理：這次切換不會升級 `qmd`、`treemd` 或 `cx` 的 CLI binary。新版 QMD 本體需要 Node.js 26 以上，與 skills CLI 的 Node.js 22.20.0 最低需求不同。`qmd` 技能的 query-syntax 參考仍有指向技能目錄外的 `../../../README.md#query-syntax`；若安裝副本中該連結不存在，請閱讀 lock 釘選的上游版本 `README.md` 對應段落。`treemd` 使用原版上游技能，非互動操作的保護放在 Yumi 共用主提示：每次呼叫必須帶明確的非互動 action flag，禁止只傳檔案路徑或不帶參數，以免開啟 TUI。
 
@@ -266,11 +266,11 @@ make skills-restore            # 只重建專案 .agents/skills/，不寫入全�
 make skills-install            # 還原專案技能，再安裝共用實體內容與 Claude 個別 symlink
 ```
 
-`make skills-restore` 執行 `npx --yes skills@1.7.6 experimental_install --frozen-lockfile --force`，從 lock 中每個來源的完整 commit SHA 還原外部技能。專案 lock 的 `installMode: copy` 讓 `.agents/skills/` 保留獨立的還原內容；這與全域安裝使用預設 symlink 模式是兩個不同層次。使用 frozen 模式時不允許更新 lock；有效 lock 在還原後保持逐位元組不變，還原流程不會自動換成上游最新版。這個步驟會重建本機 `.agents/skills/`，請不要直接在下載目錄保留未備份的修改。
+`make skills-restore` 執行 `npx --yes skills@1.7.6 experimental_install --frozen-lockfile --force`。git 來源用 lock 裡的完整 commit SHA 還原；`anydoc` 與 `codegraph` 是 `sourceType: "well-known"`，從 ClawHub 頁面的 discovery 索引下載，並用 `wellKnownDigest` 核對 archive。專案 lock 的 git 來源帶 `installMode: copy`，還原進 `.agents/skills/` 的內容與全域安裝使用的預設 symlink 模式是兩個不同層次。使用 frozen 模式時不允許更新 lock；有效 lock 在還原後保持逐位元組不變，還原流程不會自動換成上游最新版。這個步驟會重建本機 `.agents/skills/`，請不要直接在下載目錄保留未備份的修改。
 
 `make skills-install` 先還原外部技能，再用原生 `add` 安裝兩組本機來源：`.agents/skills/` 與 `skills/`。外部技能名稱明確取自 lock，不會把下載目錄殘留的其他技能一併安裝；本地清單取直接包含 `SKILL.md` 且未列於 lock 的 `skills/` 子目錄，忽略已由 lock 管理、僅為舊連結保留的實體目錄；測試另確認這份清單與 Git 追蹤的本地來源一致。
 
-共用的 **68 項**（62 項外部、6 項本地）以 `-g -a codex claude-code -y` 安裝，省略 `--copy`，由原生 CLI 在 `~/.agents/skills/<name>` 寫入實體內容，並建立 Claude Code 的個別 symlink。全域實體內容是從來源安裝出的副本，並非指回本 repo 的連結；更動 repo 不會即時改變全域安裝。兩平台讀取同一份全域內容，因此直接修改全域技能會同時影響兩者，且重新安裝時可能被覆寫。
+共用的 **68 項**（64 項外部、4 項本地）以 `-g -a codex claude-code -y` 安裝，省略 `--copy`，由原生 CLI 在 `~/.agents/skills/<name>` 寫入實體內容，並建立 Claude Code 的個別 symlink。全域實體內容是從來源安裝出的副本，並非指回本 repo 的連結；更動 repo 不會即時改變全域安裝。兩平台讀取同一份全域內容，因此直接修改全域技能會同時影響兩者，且重新安裝時可能被覆寫。
 
 ```text
 來源（repo）                        全域安裝

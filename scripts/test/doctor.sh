@@ -122,6 +122,15 @@ PYCODE
 run_doctor
 t "unpinned lock refs are rejected" says 'invalid or unpinned entry: remote'
 cp "$tmp/lock.good" "$m/skills-lock.json"
+python3 -I - "$m/skills-lock.json" <<'PYCODE'
+import json, pathlib, sys
+p=pathlib.Path(sys.argv[1]); d=json.loads(p.read_text())
+d['skills']['remote']={'source':'evil.example','sourceUrl':'https://evil.example/skills/remote','sourceType':'well-known','computedHash':'a'*64,'wellKnownDigest':'sha256:'+'b'*64}
+p.write_text(json.dumps(d))
+PYCODE
+run_doctor
+t "non-clawhub well-known sources are rejected" says 'invalid or unpinned entry: remote'
+cp "$tmp/lock.good" "$m/skills-lock.json"
 printf '{broken' > "$m/skills-lock.json"; run_doctor
 t "malformed lock is rejected" says 'FAIL  skills-lock.json:'
 cp "$tmp/lock.good" "$m/skills-lock.json"
