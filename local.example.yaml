@@ -33,4 +33,4 @@ hindsight:
   bank: yumi
 
 bifrost:
-  url: https://bifrost.example.com/mcp   # only used when features.bifrost is true
+  url: https://bifrost.example.com/mcp   # features.bifrost also expects this MCP server; its header stays on the machine

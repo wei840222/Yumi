@@ -11,6 +11,7 @@ root=$(cd "$here/../.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex ANTIGRAVITY_HOME=$tmp/home/.gemini TMPDIR=$tmp
+export YUMI_LOCAL=$root/local.example.yaml
 AGY_CONFIG=$HOME/.gemini/config
 mkdir -p "$CLAUDE_HOME" "$CODEX_HOME" "$AGY_CONFIG" "$tmp/bin"
 cat > "$CLAUDE_HOME/settings.json" <<'JSON'
@@ -57,6 +58,7 @@ for p in claude codex; do
   t "$p: the prompt names the template" mentions "$p" "templates/$p/"
   t "$p: the prompt asks before writing" mentions "$p" 'Ask me before writing'
   t "$p: the prompt forbids touching credentials" mentions "$p" 'Do not print, copy, or move credentials'
+  t "$p: the prompt adds a missing shared MCP server with the CLI" mentions "$p" "$p mcp add"
   t "$p: no secret value reaches the prompt or the report" no_secret "$p"
 done
 # Antigravity: the platform name differs from the CLI name (agy), and the CLI gets two arguments.

@@ -102,7 +102,7 @@
 │   └── handoff/              # 交接 prompt：claude.md、codex.md、antigravity.md
 ├── skills/                   # 3 個本地／改寫 skill（真實檔案，持續追蹤）
 ├── .agents/skills/           # 原生 CLI 從 lock 還原的專案技能（下載產物，不進版控）
-├── templates/                # 設定檔範本（去識別化）：claude/settings.json、codex/config.toml、antigravity/mcp_config.json
+├── templates/                # 設定檔範本（去識別化）：claude/settings.json、codex/config.toml、antigravity/mcp_config.json、mcp/servers.json
 └── scripts/                  # build、install、doctor、handoff、hygiene 與測試
 ```
 
@@ -117,6 +117,7 @@
 | 共用 skills（69 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 由 `~/.gemini/config/skills.json` 宣告 `~/.agents/skills` | 原生 CLI 全域安裝，採預設 symlink 模式；`skills.json` 隨提示複製 |
 | `qmd`／`handoff` 例外 | `~/.claude/skills/<name>` 實體副本 | 保留 `~/.codex/skills/<name>` 客製版 | 不安裝 | 只對 Claude Code 使用原生 CLI `--copy` |
 | 設定檔 | `settings.json` | `config.toml` | `mcp_config.json`（MCP 伺服器與認證 header） | **不寫入**；只比對並交給 `make handoff` |
+| 共用 MCP | `~/.claude.json` 的 user scope | `config.toml` 的 `[mcp_servers]` | `mcp_config.json` | `make mcp` 只補缺少的 `codegraph`、`hindsight`，以及 `features.bifrost` 為真時的 `bifrost`；不刪既有伺服器、不印出 header |
 
 **Antigravity CLI 的特殊之處**（以 `agy` 1.5.3 實測；放置位置與欄位以 [官方文件](https://antigravity.google/docs/subagents) 為準）：
 
@@ -231,7 +232,7 @@ Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0
 將下列整行貼到 Claude Code、Codex 或 Antigravity CLI，讓代理帶你完成三個平台的安裝與設定；提示安裝與 skills 安裝分開執行，過程中會請你確認全域 skills 的覆寫範圍、個人值與設定檔變更：
 
 ```text
-請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、規則與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、rules、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後執行 make skills-install，讓 69 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd/handoff 僅安裝 Claude 實體副本並保留 Codex 客製版；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
+請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、規則與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、rules、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後執行 make skills-install，讓 69 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd/handoff 僅安裝 Claude 實體副本並保留 Codex 客製版；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；再執行 make mcp，只補上三個 agent 缺少的 codegraph、hindsight，以及 local.yaml 啟用 bifrost 時的 bifrost，不刪既有伺服器、不印出 header；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
 ```
 
 ### 1. 取得與準備
@@ -316,9 +317,14 @@ make drift P=claude             # 唯讀：範本與目前設定的差異
 make handoff P=claude           # 啟動 claude，帶入「接手完成設定檔調整」的 prompt（P=codex 同理）
 make drift P=antigravity        # 唯讀：MCP 範本與 ~/.gemini/config/mcp_config.json 的差異
 make handoff P=antigravity      # 啟動 agy --prompt-interactive，接手完成 MCP 設定
+make mcp                        # 三個 agent 都補上缺少的 codegraph、hindsight、bifrost
 ```
 
-agent 會先讀差異報告，逐項提案，**每次寫入前都先問你**。Antigravity 的範本只含不帶金鑰的 `codegraph`；`bifrost` 這類帶認證 header 的遠端伺服器、以及由 Hindsight 自己的安裝程式註冊的 MCP 與 hooks，只列名稱、不會被覆寫，交接時也優先用 `agy mcp add`／`remove`，不手改檔案。
+Claude、Codex、Antigravity 共用同一組 MCP：`codegraph`（`codegraph serve --mcp`）、`hindsight`（`node $HOME/.hindsight/coding-agents/dist/mcp-server.js`，harness 分別是 `claude-code`、`codex`、`antigravity-cli`）。`features.bifrost` 為真時再加上 `bifrost`，位址用 `local.yaml` 的 `bifrost.url`。這三筆的指令在 `templates/mcp/servers.json`；Codex 與 Antigravity 的範本帶了不含位址與金鑰的 stdio 伺服器。`bifrost` 的 header 只留在本機設定，drift 報告只列名稱。
+
+`make mcp` 只對缺少的名稱呼叫 `claude mcp add -s user`、`codex mcp add`、`agy mcp add`。已經存在的伺服器不覆寫，其他伺服器也不刪。header 若已在其中一個 agent 上，補新的 `bifrost` 時會沿用，輸出不會印出內容。Hindsight 的 hooks 仍由它自己的安裝程式註冊，這個目標不動 hooks。
+
+`make handoff` 仍先讀差異報告，逐項提案，**每次寫入前都先問你**。交接優先用各平台的 `mcp add`／`remove`，不手改檔案，也不覆寫帶 header 的既有伺服器。
 
 <a id="maintenance"></a>
 

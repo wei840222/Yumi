@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 
-.PHONY: help build install restore doctor skills-restore skills-install skills-list handoff hygiene drift test
+.PHONY: help build install restore doctor skills-restore skills-install skills-list handoff hygiene drift mcp test
 
 # Keep the experimental restore interface stable. The native CLI owns all
 # skill writes: project copies, shared global content and per-agent links.
@@ -47,8 +47,11 @@ handoff: ## Start claude or codex to finish settings (P=claude|codex; add ARGS=-
 hygiene: ## Scan tracked files and an example build for personal values
 	@scripts/hygiene.sh
 
-drift: ## Show how live settings differ from the templates (P=claude|codex)
+drift: ## Show how live settings differ from the templates (P=claude|codex|antigravity)
 	@scripts/settings-drift.sh $(P)
+
+mcp: ## Add missing codegraph, hindsight, and bifrost MCP servers on claude, codex, and agy
+	@scripts/mcp-ensure.sh $(ARGS)
 
 test: ## Run the script tests (temporary HOME)
 	@scripts/test/run.sh

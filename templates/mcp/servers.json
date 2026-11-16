@@ -1,0 +1,15 @@
+{
+  "codegraph": {
+    "command": "codegraph",
+    "args": ["serve", "--mcp"]
+  },
+  "hindsight": {
+    "command": "node",
+    "args": ["$HOME/.hindsight/coding-agents/dist/mcp-server.js"]
+  },
+  "harness": {
+    "claude": "claude-code",
+    "codex": "codex",
+    "antigravity": "antigravity-cli"
+  }
+}

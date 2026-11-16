@@ -19,6 +19,7 @@
 # the new one put in place, and if any step fails every item is put back as it
 # was. Settings files, mcp_config.json, credentials, history, sessions,
 # skills/synced, skills/.system, and ~/.agents are never read or written.
+# Shared MCP servers are a separate step: make mcp.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
