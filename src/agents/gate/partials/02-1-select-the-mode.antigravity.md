@@ -1,1 +1,1 @@
-1. Select the mode, then load every installed selected skill by reading its `SKILL.md` with `read_file` and read it fully before applying it.
+1. Select the mode. Load a skill only under **Tool routing**: at most one, and only when a row there still blocks the verdict. Read that skill fully before applying it.
