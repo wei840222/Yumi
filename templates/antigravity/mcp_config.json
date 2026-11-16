@@ -10,6 +10,9 @@
       "env": {
         "HINDSIGHT_MCP_HARNESS": "antigravity-cli"
       }
+    },
+    "qmd": {
+      "serverUrl": "http://127.0.0.1:8181/mcp"
     }
   }
 }

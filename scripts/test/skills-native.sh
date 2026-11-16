@@ -66,11 +66,11 @@ with tempfile.TemporaryDirectory() as tmp:
     for attempt in range(2):
         result = subprocess.run(command, cwd=repo, env=env, capture_output=True, text=True)
         assert result.returncode == 0, result.stdout + result.stderr
-        for name in ('remote', 'local'):
+        for name in ('remote', 'local', 'handoff'):
             shared, link = home/'.agents/skills'/name, claude/'skills'/name
             assert shared.is_dir() and not shared.is_symlink()
             assert link.is_symlink() and link.resolve() == shared.resolve()
-        for name in ('qmd', 'handoff'):
+        for name in ('qmd',):
             assert not (home/'.agents/skills'/name).exists()
             assert not (claude/'skills'/name).is_symlink()
             assert (claude/'skills'/name/'SKILL.md').read_bytes() == (repo/'.agents/skills'/name/'SKILL.md').read_bytes()

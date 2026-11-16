@@ -96,7 +96,7 @@ t "a second global GEMINI.md is a warning" says 'warn  antigravity: .*/.gemini/G
 t "a second global GEMINI.md does not fail doctor" test "$(exit_code)" = 0
 rm "$HOME/.gemini/GEMINI.md"
 printf '{"mcpServers":{"other":{"url":"https://x.example/mcp"}}}' > "$HOME/.gemini/config/mcp_config.json"; run_doctor
-t "an MCP config missing the template servers is a warning" says 'warn  settings \(antigravity\): 2 template key'
+t "an MCP config missing the template servers is a warning" says 'warn  settings \(antigravity\): 3 template key'
 python3 -I - "$HOME/.gemini/config/mcp_config.json" "$HOME" <<'PY'
 import json, pathlib, sys
 path, home = sys.argv[1:]
@@ -104,6 +104,7 @@ pathlib.Path(path).write_text(json.dumps({"mcpServers": {
     "codegraph": {"command": "codegraph", "args": ["serve", "--mcp"]},
     "hindsight": {"command": "node", "args": [f"{home}/.hindsight/coding-agents/dist/mcp-server.js"],
                   "env": {"HINDSIGHT_MCP_HARNESS": "antigravity-cli"}},
+    "qmd": {"serverUrl": "http://127.0.0.1:8181/mcp"},
 }}))
 PY
 run_doctor

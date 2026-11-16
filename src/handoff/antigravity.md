@@ -8,11 +8,11 @@ Context
 
 What to do
 1. Read the drift report, then the template and the live file.
-2. For each difference, say what it is and propose the smallest change. Prefer `agy mcp add`, `agy mcp remove`, `agy mcp enable`, and `agy mcp disable` over hand-editing the file. The shared servers are codegraph, hindsight, and bifrost when the report expects it. Keep every other server: remote servers with their headers, servers registered by other tools, `enabledTools`, and timeouts.
+2. For each difference, say what it is and propose the smallest change. Prefer `agy mcp add`, `agy mcp remove`, `agy mcp enable`, and `agy mcp disable` over hand-editing the file. The shared servers are codegraph, hindsight, qmd (the loopback HTTP server), and bifrost when the report expects it. Keep every other server: remote servers with their headers, servers registered by other tools, `enabledTools`, and timeouts.
 3. Ask me before writing. Apply only the changes I approve, one at a time, and run `agy mcp list` after each.
 
 What not to do
 - Do not print, copy, or move credentials, tokens, headers, keys, or auth files.
 - Do not overwrite the live file wholesale or delete servers that the template lacks.
-- Do not replace an existing codegraph, hindsight, or bifrost server that already has the expected command or URL.
+- Do not replace an existing codegraph, hindsight, qmd, or bifrost server that already has the expected command or URL.
 - Do not touch config.json, settings.json, or hooks.json. Hindsight's hooks stay registered by Hindsight's installer.

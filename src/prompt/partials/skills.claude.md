@@ -1,7 +1,7 @@
 ## Skills
 
 - Subagents load skills themselves with the `Skill` tool; user skills live in `~/.claude/skills/`.
-- Shared Yumi skills have one real global copy in `~/.agents/skills/`, exposed here by per-skill symlinks. Refresh them with `make skills-install` from the Yumi source repo; keep the skills root, `synced`, Hindsight and platform-specific `qmd`/`handoff` separate. The native CLI uses default link mode for shared skills and `--copy` only for Claude-specific exceptions.
+- Shared Yumi skills have one real global copy in `~/.agents/skills/`, exposed here by per-skill symlinks. Refresh them with `make skills-install` from the Yumi source repo; keep the skills root, `synced`, Hindsight and the platform-specific `qmd` copy separate. `handoff` is a normal shared skill. The native CLI uses default link mode for shared skills and `--copy` only for the Claude-specific `qmd` exception.
 {{ if .local.features.bifrost -}}
 - The research and review stack (Context7, DeepWiki, GoogleDeveloperKnowledge, AnySearch) is the `bifrost` MCP server, configured in the user's Claude Code settings; `librarian` and `gate` list its `mcp__bifrost__*` tools in their `tools:` allowlist.
 

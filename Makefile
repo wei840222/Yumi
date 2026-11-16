@@ -10,7 +10,7 @@ EXTERNAL_SKILLS = $(shell node scripts/skills-state.mjs --names)
 # Retired local copies may remain for existing home symlinks. The lock owns
 # those names; they must not be installed again as local sources.
 LOCAL_SKILLS = $(filter-out $(EXTERNAL_SKILLS),$(notdir $(patsubst %/,%,$(dir $(wildcard skills/*/SKILL.md)))))
-CODEX_SKILL_EXCEPTIONS := handoff qmd
+CODEX_SKILL_EXCEPTIONS := qmd
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | column -t -s $$'\t'
@@ -50,7 +50,7 @@ hygiene: ## Scan tracked files and an example build for personal values
 drift: ## Show how live settings differ from the templates (P=claude|codex|antigravity)
 	@scripts/settings-drift.sh $(P)
 
-mcp: ## Add missing codegraph, hindsight, and bifrost MCP servers on claude, codex, and agy
+mcp: ## Add missing codegraph, hindsight, qmd, and bifrost MCP servers on claude, codex, and agy
 	@scripts/mcp-ensure.sh $(ARGS)
 
 test: ## Run the script tests (temporary HOME)

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Add missing shared MCP servers for Claude, Codex, and Antigravity.
 
-The expected commands come from templates/mcp/servers.json. bifrost is included
-only when a URL is passed (features.bifrost). An existing server is left as it
-is, including its credential. A credential already stored on one of the three
-agents is reused for a missing bifrost server and is never printed.
+The expected commands come from templates/mcp/servers.json. qmd is the loopback
+HTTP server in that spec. bifrost is included only when a URL is passed
+(features.bifrost). An existing server is left as it is, including its
+credential. A credential already stored on one of the three agents is reused
+for a missing bifrost server and is never printed.
 """
 import json
 import os
@@ -119,6 +120,7 @@ def main():
             "command": spec["hindsight"]["command"],
             "args": spec["hindsight"]["args"],
         },
+        "qmd": {"url": spec["qmd"]["url"]},
     }
     if bifrost_url:
         expected["bifrost"] = {"url": bifrost_url}
@@ -152,8 +154,8 @@ def main():
 
 
 def matches(name, entry, current, harness, bifrost_url, home):
-    if name == "bifrost":
-        return (current.get("url") or current.get("serverUrl")) == bifrost_url
+    if entry.get("url"):
+        return (current.get("url") or current.get("serverUrl")) == entry["url"]
     if current.get("command") != entry["command"]:
         return False
     if list(current.get("args") or []) != expand(entry["args"], home):
@@ -165,38 +167,36 @@ def matches(name, entry, current, harness, bifrost_url, home):
 
 
 def add(platform, name, entry, harness, bifrost_url, header, home, codex_toml):
+    if entry.get("url"):
+        if platform == "claude":
+            cmd = ["claude", "mcp", "add", "-s", "user", "--transport", "http"]
+            if name == "bifrost" and header:
+                cmd += ["-H", f"x-bf-vk: {header}"]
+            cmd += [name, entry["url"]]
+        elif platform == "codex":
+            cmd = ["codex", "mcp", "add", name, "--url", entry["url"]]
+        else:
+            cmd = ["agy", "mcp", "add"]
+            if name == "bifrost" and header:
+                cmd += ["--header", f"x-bf-vk: {header}"]
+            cmd += [name, entry["url"]]
+        if not run(cmd):
+            return False
+        if platform == "codex" and name == "bifrost" and header:
+            return patch_codex_header(codex_toml, header)
+        return True
     if name == "codegraph":
         tail = ["codegraph", "--", "codegraph", "serve", "--mcp"]
-    elif name == "hindsight":
+    else:
         path = expand(entry["args"], home)[0]
         tail = ["--env" if platform != "claude" else "-e", f"HINDSIGHT_MCP_HARNESS={harness}", "hindsight", "--", "node", path]
-    else:
-        tail = []
-    if platform == "claude" and name == "codegraph":
+    if platform == "claude":
         cmd = ["claude", "mcp", "add", "-s", "user", *tail]
-    elif platform == "claude" and name == "hindsight":
-        cmd = ["claude", "mcp", "add", "-s", "user", *tail]
-    elif platform == "claude":
-        cmd = ["claude", "mcp", "add", "-s", "user", "--transport", "http"]
-        if header:
-            cmd += ["-H", f"x-bf-vk: {header}"]
-        cmd += ["bifrost", bifrost_url]
-    elif platform == "codex" and name != "bifrost":
-        cmd = ["codex", "mcp", "add", *tail]
     elif platform == "codex":
-        cmd = ["codex", "mcp", "add", "bifrost", "--url", bifrost_url]
-    elif name != "bifrost":
-        cmd = ["agy", "mcp", "add", *tail]
+        cmd = ["codex", "mcp", "add", *tail]
     else:
-        cmd = ["agy", "mcp", "add"]
-        if header:
-            cmd += ["--header", f"x-bf-vk: {header}"]
-        cmd += ["bifrost", bifrost_url]
-    if not run(cmd):
-        return False
-    if platform == "codex" and name == "bifrost" and header:
-        return patch_codex_header(codex_toml, header)
-    return True
+        cmd = ["agy", "mcp", "add", *tail]
+    return run(cmd)
 
 
 if __name__ == "__main__":

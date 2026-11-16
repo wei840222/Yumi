@@ -114,10 +114,10 @@
 | :-- | :-- | :-- | :-- | :-- |
 | 主提示 | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | `~/.gemini/config/GEMINI.md` + `rules/yumi-delegation.md`、`rules/yumi-documentation.md` | 複製渲染結果 |
 | 子代理 | `~/.claude/agents/*.md` | `~/.codex/agents/*.toml` | `~/.gemini/config/agents/*.md` | 複製渲染結果 |
-| 共用 skills（69 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 由 `~/.gemini/config/skills.json` 宣告 `~/.agents/skills` | 原生 CLI 全域安裝，採預設 symlink 模式；`skills.json` 隨提示複製 |
-| `qmd`／`handoff` 例外 | `~/.claude/skills/<name>` 實體副本 | 保留 `~/.codex/skills/<name>` 客製版 | 不安裝 | 只對 Claude Code 使用原生 CLI `--copy` |
+| 共用 skills（70 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 由 `~/.gemini/config/skills.json` 宣告 `~/.agents/skills` | 原生 CLI 全域安裝，採預設 symlink 模式；`skills.json` 隨提示複製 |
+| `qmd` 例外 | `~/.claude/skills/qmd` 實體副本 | 不安裝，也不重建已移除的客製版 | 不安裝 | 只對 Claude Code 使用原生 CLI `--copy` |
 | 設定檔 | `settings.json` | `config.toml` | `mcp_config.json`（MCP 伺服器與認證 header） | **不寫入**；只比對並交給 `make handoff` |
-| 共用 MCP | `~/.claude.json` 的 user scope | `config.toml` 的 `[mcp_servers]` | `mcp_config.json` | `make mcp` 只補缺少的 `codegraph`、`hindsight`，以及 `features.bifrost` 為真時的 `bifrost`；不刪既有伺服器、不印出 header |
+| 共用 MCP | `~/.claude.json` 的 user scope | `config.toml` 的 `[mcp_servers]` | `mcp_config.json` | `make mcp` 只補缺少的 `codegraph`、`hindsight`、`qmd`（`http://127.0.0.1:8181/mcp`），以及 `features.bifrost` 為真時的 `bifrost`；不刪既有伺服器、不印出 header |
 
 **Antigravity CLI 的特殊之處**（以 `agy` 1.5.3 實測；放置位置與欄位以 [官方文件](https://antigravity.google/docs/subagents) 為準）：
 
@@ -147,7 +147,7 @@ Claude Code 設定 `CLAUDE_CONFIG_DIR` 時，表中的 Claude skills 路徑改�
 | **darwin-skill** | [alchaincyf/darwin-skill](https://github.com/alchaincyf/darwin-skill)（CLI 釘選） | 自動優化其他 skill 的工具（九維度評分、驗證閘門、人工檢查點）；**會修改 `SKILL.md`**；兩平台共用全域實體內容，修改會同時影響兩者，若要保留修改，需明確帶回對應的來源或工作副本。 |
 | **defuddle** | [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills)（CLI 釘選） | 使用 Defuddle CLI 從網頁中擷取乾淨的 Markdown 內文，去除導航欄與干擾元素。 |
 | **diverge** | [wei840222/omni-skills](https://github.com/wei840222/omni-skills)（CLI 釘選；原 ClawHub 版本） | 先從多個觀點評估複雜問題，再整合為有理由的結論。 |
-| **find-skills** | [vercel-labs/skills](https://github.com/vercel-labs/skills/tree/af860243b8c68053b3b5151e3732b9322933674d/skills/find-skills)（CLI 釘選） | 在 [skills.sh](https://skills.sh/) 搜尋可安裝的 agent skill。`librarian` 只准 `npx skills find`，不准安裝、更新或移除。 |
+| **find-skills** | [vercel-labs/skills](https://github.com/vercel-labs/skills/tree/50894c1d98bc45ca1ab127213e59d6525065b5e7/skills/find-skills)（CLI 釘選） | 在 [skills.sh](https://skills.sh/) 搜尋可安裝的 agent skill。`librarian` 只准 `npx skills find`，不准安裝、更新或移除。 |
 | **freud-skill** | [alchaincyf/freud-skill](https://github.com/alchaincyf/freud-skill)（CLI 釘選） | 為 AI 做認知調優：處理複雜任務前的「認知準備」，以及用精神分析手法診斷 prompt／skill 的衝突與隱含規則。 |
 | **gitea** | [`clawhub.ai/wei840222/skills/gitea`](https://clawhub.ai/wei840222/skills/gitea)（CLI well-known 釘選，archive 1.0.0） | Gitea `tea` CLI 操作技能，用於管理 Issue、PR、Release 與儲存庫（提示規定一律明確帶 `--login`，值來自 `local.yaml`）。 |
 | **gog** | [`clawhub.ai/steipete/skills/gog`](https://clawhub.ai/steipete/skills/gog)（CLI well-known 釘選，archive 1.0.0） | `gog` CLI 操作 Gmail、Calendar、Drive、Contacts、Sheets、Docs。寄信或建立行程前要先確認。 |
@@ -170,56 +170,56 @@ Claude Code 設定 `CLAUDE_CONFIG_DIR` 時，表中的 Claude skills 路徑改�
 | **use-modern-go** | [JetBrains/go-modern-guidelines](https://github.com/JetBrains/go-modern-guidelines)（CLI 釘選） | 撰寫或修改 Go 程式碼時，依 Go 版本套用 Modern Go Guidelines CLI 的建議（首次使用會 `go install` 一個固定版本的 CLI）。 |
 | **yumi-persona** | Yumi / 本地專用 | Yumi 專用客製化 Persona、名媛傲嬌口吻與深度角色扮演設定。 |
 
-Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0.6.15**（`301b02b12bff98e4688e6984af6556802322bbde`）。這些技能補充工程流程，完整新增清單如下：
+Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock。2026-11-16 起釘在預設分支 HEAD `39b723ceebf81474d0557c1fecd01eddab585563`（先前的 0.6.15 pin 是 `301b02b12bff98e4688e6984af6556802322bbde`；這個 HEAD 已不再附上根目錄 package 版本）。這些技能補充工程流程，完整新增清單如下：
 
 | 技能名稱 | 來源 | 技能簡述 |
 | :------- | :--- | :------- |
-| **api-and-interface-design** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/api-and-interface-design) | 設計穩定的 API、型別合約與模組邊界。 |
-| **browser-testing-with-devtools** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/browser-testing-with-devtools) | 透過 Chrome DevTools MCP 檢查真實瀏覽器的 DOM、主控台、網路與效能。 |
-| **ci-cd-and-automation** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/ci-cd-and-automation) | 建立建置、測試、品質檢查與部署自動化流程。 |
-| **code-review-and-quality** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/code-review-and-quality) | 依邏輯、安全性、效能、測試與維護性進行程式碼審查。 |
-| **code-simplification** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/code-simplification) | 在保持行為的前提下簡化程式碼結構與命名。 |
-| **constraint-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/constraint-driven-development) | 釐清專案品質標準、記錄約束，辨識為通過檢查而降低標準的變更。 |
-| **context-engineering** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/context-engineering) | 整理規則、來源與工作脈絡，改善代理取得資訊的方式。 |
-| **debugging-and-error-recovery** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/debugging-and-error-recovery) | 依證據重現問題、縮小範圍並查明根本原因。 |
-| **deprecation-and-migration** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/deprecation-and-migration) | 規劃舊系統、API、資料結構與功能的淘汰及遷移。 |
-| **documentation-and-adrs** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/documentation-and-adrs) | 撰寫面向讀者的文件，並記錄架構決策與取捨。 |
-| **doubt-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/doubt-driven-development) | 以獨立質疑與審查檢驗非簡單決策的假設。 |
-| **frontend-ui-engineering** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/frontend-ui-engineering) | 實作可存取、響應式的正式前端介面與狀態管理。 |
-| **git-workflow-and-versioning** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/git-workflow-and-versioning) | 整理分支、commit、PR、版本與發布紀錄。 |
-| **idea-refine** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/idea-refine) | 先發散選項，再收斂成可執行的概念並檢驗假設。 |
-| **incremental-implementation** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/incremental-implementation) | 把多檔案變更切成可逐步驗證的小範圍實作。 |
-| **interview-me** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/interview-me) | 以逐題訪談釐清使用者真正的需求與限制。 |
-| **observability-and-instrumentation** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/observability-and-instrumentation) | 加入可用來診斷正式環境行為的日誌、指標、追蹤與告警。 |
-| **performance-optimization** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/performance-optimization) | 根據量測改善前端、後端、查詢與資料庫效能。 |
-| **planning-and-task-breakdown** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/planning-and-task-breakdown) | 把明確規格拆成有順序、可驗收的實作任務。 |
-| **security-and-hardening** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/security-and-hardening) | 檢查輸入、認證、工作階段、資料與外部整合的安全性。 |
-| **shipping-and-launch** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/shipping-and-launch) | 準備正式發布的驗證、分階段上線、監控與回復策略。 |
-| **source-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/source-driven-development) | 以官方文件核對實作方法與版本行為。 |
-| **spec-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/spec-driven-development) | 在實作前整理目標、範圍、能力與驗收規格。 |
-| **test-driven-development** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/test-driven-development) | 以 red-green-refactor 驗證邏輯、缺陷修正與行為變更。 |
-| **using-agent-skills** | [Addy 0.6.15](https://github.com/addyosmani/agent-skills/tree/301b02b12bff98e4688e6984af6556802322bbde/skills/using-agent-skills) | 探索適用技能並協調工作流程。 |
+| **api-and-interface-design** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/api-and-interface-design) | 設計穩定的 API、型別合約與模組邊界。 |
+| **browser-testing-with-devtools** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/browser-testing-with-devtools) | 透過 Chrome DevTools MCP 檢查真實瀏覽器的 DOM、主控台、網路與效能。 |
+| **ci-cd-and-automation** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/ci-cd-and-automation) | 建立建置、測試、品質檢查與部署自動化流程。 |
+| **code-review-and-quality** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/code-review-and-quality) | 依邏輯、安全性、效能、測試與維護性進行程式碼審查。 |
+| **code-simplification** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/code-simplification) | 在保持行為的前提下簡化程式碼結構與命名。 |
+| **constraint-driven-development** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/constraint-driven-development) | 釐清專案品質標準、記錄約束，辨識為通過檢查而降低標準的變更。 |
+| **context-engineering** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/context-engineering) | 整理規則、來源與工作脈絡，改善代理取得資訊的方式。 |
+| **debugging-and-error-recovery** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/debugging-and-error-recovery) | 依證據重現問題、縮小範圍並查明根本原因。 |
+| **deprecation-and-migration** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/deprecation-and-migration) | 規劃舊系統、API、資料結構與功能的淘汰及遷移。 |
+| **documentation-and-adrs** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/documentation-and-adrs) | 撰寫面向讀者的文件，並記錄架構決策與取捨。 |
+| **doubt-driven-development** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/doubt-driven-development) | 以獨立質疑與審查檢驗非簡單決策的假設。 |
+| **frontend-ui-engineering** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/frontend-ui-engineering) | 實作可存取、響應式的正式前端介面與狀態管理。 |
+| **git-workflow-and-versioning** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/git-workflow-and-versioning) | 整理分支、commit、PR、版本與發布紀錄。 |
+| **idea-refine** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/idea-refine) | 先發散選項，再收斂成可執行的概念並檢驗假設。 |
+| **incremental-implementation** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/incremental-implementation) | 把多檔案變更切成可逐步驗證的小範圍實作。 |
+| **interview-me** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/interview-me) | 以逐題訪談釐清使用者真正的需求與限制。 |
+| **observability-and-instrumentation** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/observability-and-instrumentation) | 加入可用來診斷正式環境行為的日誌、指標、追蹤與告警。 |
+| **performance-optimization** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/performance-optimization) | 根據量測改善前端、後端、查詢與資料庫效能。 |
+| **planning-and-task-breakdown** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/planning-and-task-breakdown) | 把明確規格拆成有順序、可驗收的實作任務。 |
+| **security-and-hardening** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/security-and-hardening) | 檢查輸入、認證、工作階段、資料與外部整合的安全性。 |
+| **shipping-and-launch** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/shipping-and-launch) | 準備正式發布的驗證、分階段上線、監控與回復策略。 |
+| **source-driven-development** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/source-driven-development) | 以官方文件核對實作方法與版本行為。 |
+| **spec-driven-development** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/spec-driven-development) | 在實作前整理目標、範圍、能力與驗收規格。 |
+| **test-driven-development** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/test-driven-development) | 以 red-green-refactor 驗證邏輯、缺陷修正與行為變更。 |
+| **using-agent-skills** | [Addy HEAD](https://github.com/addyosmani/agent-skills/tree/39b723ceebf81474d0557c1fecd01eddab585563/skills/using-agent-skills) | 探索適用技能並協調工作流程。 |
 
-此次選定 Matt 的 12 個技能，其中 `handoff` 已在前表，另外新增 11 個；再補齊 `grilling`、`domain-modeling`、`codebase-design` 三個支援技能，共新增 **14 項**。新增項目固定於 `mattpocock/skills` 的 `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d`。`handoff` 的完整兩檔案目錄與該版本相同，因此保留原有 `5beb35b040e3de97e54fa9e386d7e42d15c295c2` pin 與 Codex 全域例外。
+此次選定 Matt 的 12 個技能，其中 `handoff` 已在前表，另外新增 11 個；再補齊 `grilling`、`domain-modeling`、`codebase-design` 三個支援技能，共新增 **14 項**。2026-11-16 起這 15 項（含 `handoff`）都釘在 `mattpocock/skills` 預設分支 HEAD `5863806dd4e15c63174bee4e7515a4256792ecfa`。`handoff` 的目錄內容雜湊與舊 pin `5beb35b040e3de97e54fa9e386d7e42d15c295c2` 相同，安裝位置仍是 `~/.agents/skills/handoff`，Claude 以 symlink 讀取。Codex 不再保留客製副本。
 
 | 技能名稱 | 來源 | 技能簡述 |
 | :------- | :--- | :------- |
-| **writing-for-agents** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/writing-for-agents/SKILL.md) | 為技能、AGENTS.md／CLAUDE.md 等代理文件整理觸發條件、步驟與參考層次。 |
-| **retro** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/retro/SKILL.md) | 回顧編碼工作階段，提出導航、檢查、規則與工具使用的改善建議。 |
-| **prototype** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/prototype/SKILL.md) | 用可丟棄的邏輯展示或 UI 變體，回答狀態模型與介面設計問題。 |
-| **improve-codebase-architecture** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/improve-codebase-architecture/SKILL.md) | 找出可用較小介面封裝更多行為的模組，產生 HTML 報告，再深入討論選定方向。 |
-| **grill-with-docs** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/grill-with-docs/SKILL.md) | 結合設計訪談與領域建模，同步釐清詞彙與值得記錄的架構決策。 |
-| **research** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/research/SKILL.md) | 以官方文件、原始碼等第一手來源調查問題，將帶出處的發現寫成研究文件。 |
-| **pr** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/pr/SKILL.md) | 撰寫以變更圖示、前後證據與合併風險組成的 PR 說明。 |
-| **teach** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/teach/SKILL.md) | 在教學工作區建立互動課程、參考資料與學習紀錄。 |
-| **to-questionnaire** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/to-questionnaire/SKILL.md) | 把使用者無法獨自回答的決策，整理成供他人填寫的問卷。 |
-| **wait-what** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/wait-what/SKILL.md) | 補足脈絡，依專案詞彙重新說明上一則未被理解的訊息。 |
-| **wizard** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/wizard/SKILL.md) | 為必須由人完成的操作產生逐步互動 Bash 指引，交由使用者執行。 |
-| **grilling** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/grilling/SKILL.md) | 支援技能：把設計決策組成相依樹，分輪訪談並區分可查證事實與使用者決定。 |
-| **domain-modeling** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/domain-modeling/SKILL.md) | 支援技能：釐清領域術語與具體案例，維護 glossary 與必要的 ADR。 |
-| **codebase-design** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/engineering/codebase-design/SKILL.md) | 支援技能：提供 deep module、interface、seam 等架構設計詞彙與可測試性原則。 |
+| **writing-for-agents** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/writing-for-agents/SKILL.md) | 為技能、AGENTS.md／CLAUDE.md 等代理文件整理觸發條件、步驟與參考層次。 |
+| **retro** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/retro/SKILL.md) | 回顧編碼工作階段，提出導航、檢查、規則與工具使用的改善建議。 |
+| **prototype** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/prototype/SKILL.md) | 用可丟棄的邏輯展示或 UI 變體，回答狀態模型與介面設計問題。 |
+| **improve-codebase-architecture** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/improve-codebase-architecture/SKILL.md) | 找出可用較小介面封裝更多行為的模組，產生 HTML 報告，再深入討論選定方向。 |
+| **grill-with-docs** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/grill-with-docs/SKILL.md) | 結合設計訪談與領域建模，同步釐清詞彙與值得記錄的架構決策。 |
+| **research** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/research/SKILL.md) | 以官方文件、原始碼等第一手來源調查問題，將帶出處的發現寫成研究文件。 |
+| **pr** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/pr/SKILL.md) | 撰寫以變更圖示、前後證據與合併風險組成的 PR 說明。 |
+| **teach** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/teach/SKILL.md) | 在教學工作區建立互動課程、參考資料與學習紀錄。 |
+| **to-questionnaire** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/to-questionnaire/SKILL.md) | 把使用者無法獨自回答的決策，整理成供他人填寫的問卷。 |
+| **wait-what** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/wait-what/SKILL.md) | 補足脈絡，依專案詞彙重新說明上一則未被理解的訊息。 |
+| **wizard** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/wizard/SKILL.md) | 為必須由人完成的操作產生逐步互動 Bash 指引，交由使用者執行。 |
+| **grilling** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/grilling/SKILL.md) | 支援技能：把設計決策組成相依樹，分輪訪談並區分可查證事實與使用者決定。 |
+| **domain-modeling** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/domain-modeling/SKILL.md) | 支援技能：釐清領域術語與具體案例，維護 glossary 與必要的 ADR。 |
+| **codebase-design** | [Matt 固定版本](https://raw.githubusercontent.com/mattpocock/skills/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/codebase-design/SKILL.md) | 支援技能：提供 deep module、interface、seam 等架構設計詞彙與可測試性原則。 |
 
-`analyze`、`compare`、`diverge`、`plan`、`synthesize` 從本地副本改為 `omni-skills` 的歷史 commit：選用與原有完整技能目錄逐位元組相同的版本，保留既有內容與 metadata，並非升級到該 repo 的最新版。`qmd`、`treemd`、`cx` 則採用經確認的上游技能版本。剩下三個本地技能為 `gog-tasks-handoff`、`in-depth-research`、`yumi-persona`；其中 `in-depth-research` 保留 AnySearch／`synthesize` 的本地路由調整。`anydoc`、`codegraph`、`gitea` 與 `gog` 改由 ClawHub 的 Agent Skills discovery 索引安裝，lock 釘的是頁面網址與 archive digest，不再追蹤 `skills/` 裡的副本。
+`analyze`、`compare`、`diverge`、`plan`、`synthesize` 在 2026-11-16 改釘 `wei840222/omni-skills` 預設分支 HEAD `1738240307a4ee79ef42d524948246ef09dc9e7e`。`analyze`、`diverge`、`synthesize` 原本就在這個 commit；`compare` 與 `plan` 先前為了與舊本地副本逐位元組相同而停在更早的 commit，這次一起前進。`qmd` 與 `treemd` 也改釘各自預設分支當天的 HEAD；`cx` 原本已在 HEAD，pin 沒變。剩下三個本地技能為 `gog-tasks-handoff`、`in-depth-research`、`yumi-persona`；其中 `in-depth-research` 保留 AnySearch／`synthesize` 的本地路由調整。`anydoc`、`codegraph`、`gitea` 與 `gog` 仍由 ClawHub 的 Agent Skills discovery 索引安裝，lock 釘的是頁面網址與 archive digest；2026-11-16 重新抓取後 digest 沒有變。
 
 技能內容與工具程式分開管理：這次切換不會升級 `qmd`、`treemd` 或 `cx` 的 CLI binary。新版 QMD 本體需要 Node.js 26 以上，與 skills CLI 的 Node.js 22.20.0 最低需求不同。`qmd` 技能的 query-syntax 參考仍有指向技能目錄外的 `../../../README.md#query-syntax`；若安裝副本中該連結不存在，請閱讀 lock 釘選的上游版本 `README.md` 對應段落。`treemd` 使用原版上游技能，非互動操作的保護放在 Yumi 共用主提示：每次呼叫必須帶明確的非互動 action flag，禁止只傳檔案路徑或不帶參數，以免開啟 TUI。
 
@@ -232,7 +232,7 @@ Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock，固定為 **0
 將下列整行貼到 Claude Code、Codex 或 Antigravity CLI，讓代理帶你完成三個平台的安裝與設定；提示安裝與 skills 安裝分開執行，過程中會請你確認全域 skills 的覆寫範圍、個人值與設定檔變更：
 
 ```text
-請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、規則與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、rules、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項與客製化 qmd/handoff，確認範圍後執行 make skills-install，讓 69 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd/handoff 僅安裝 Claude 實體副本並保留 Codex 客製版；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；再執行 make mcp，只補上三個 agent 缺少的 codegraph、hindsight，以及 local.yaml 啟用 bifrost 時的 bifrost，不刪既有伺服器、不印出 header；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
+請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、規則與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、rules、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項，確認範圍後執行 make skills-install，讓 70 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd 僅安裝 Claude 實體副本，不重建 ~/.codex/skills/qmd，也不恢復已刪除的 clawhub 技能；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；再執行 make mcp，只補上三個 agent 缺少的 codegraph、hindsight、qmd（本機 http://127.0.0.1:8181/mcp），以及 local.yaml 啟用 bifrost 時的 bifrost，不刪既有伺服器、不印出 header；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
 ```
 
 ### 1. 取得與準備
@@ -268,11 +268,11 @@ make skills-restore            # 只重建專案 .agents/skills/，不寫入全�
 make skills-install            # 還原專案技能，再安裝共用實體內容與 Claude 個別 symlink
 ```
 
-`make skills-restore` 執行 `npx --yes skills@1.7.6 experimental_install --frozen-lockfile --force`。git 來源用 lock 裡的完整 commit SHA 還原；`anydoc`、`codegraph`、`gitea` 與 `gog` 是 `sourceType: "well-known"`，從 ClawHub 頁面的 discovery 索引下載，並用 `wellKnownDigest` 核對 archive。專案 lock 的 git 來源帶 `installMode: copy`，還原進 `.agents/skills/` 的內容與全域安裝使用的預設 symlink 模式是兩個不同層次。使用 frozen 模式時不允許更新 lock；有效 lock 在還原後保持逐位元組不變，還原流程不會自動換成上游最新版。這個步驟會重建本機 `.agents/skills/`，請不要直接在下載目錄保留未備份的修改。
+`make skills-restore` 執行 `npx --yes skills@1.7.6 experimental_install --frozen-lockfile --force`。git 來源用 lock 裡的完整 commit SHA 還原；`anydoc`、`codegraph`、`gitea` 與 `gog` 是 `sourceType: "well-known"`，從 ClawHub 頁面的 discovery 索引下載，並用 `wellKnownDigest` 核對 archive。專案 lock 的 git 來源帶 `installMode: copy`，還原進 `.agents/skills/` 的內容與全域安裝使用的預設 symlink 模式是兩個不同層次。使用 frozen 模式時不允許更新 lock；有效 lock 在還原後保持逐位元組不變，還原流程不會自動換成上游最新版。2026-11-16 已把各 GitHub 來源改釘到當天的預設分支 HEAD，並重新抓取四個 ClawHub archive（digest 未變）。這次之後上游再前進，frozen restore 仍停在 lock 裡的 SHA。這個步驟會重建本機 `.agents/skills/`，請不要直接在下載目錄保留未備份的修改。
 
 `make skills-install` 先還原外部技能，再用原生 `add` 安裝兩組本機來源：`.agents/skills/` 與 `skills/`。外部技能名稱明確取自 lock，不會把下載目錄殘留的其他技能一併安裝；本地清單取直接包含 `SKILL.md` 且未列於 lock 的 `skills/` 子目錄，忽略已由 lock 管理、僅為舊連結保留的實體目錄；測試另確認這份清單與 Git 追蹤的本地來源一致。
 
-共用的 **69 項**（66 項外部、3 項本地）以 `-g -a codex claude-code -y` 安裝，省略 `--copy`，由原生 CLI 在 `~/.agents/skills/<name>` 寫入實體內容，並建立 Claude Code 的個別 symlink。全域實體內容是從來源安裝出的副本，並非指回本 repo 的連結；更動 repo 不會即時改變全域安裝。兩平台讀取同一份全域內容，因此直接修改全域技能會同時影響兩者，且重新安裝時可能被覆寫。
+共用的 **70 項**（67 項外部、3 項本地）以 `-g -a codex claude-code -y` 安裝，省略 `--copy`，由原生 CLI 在 `~/.agents/skills/<name>` 寫入實體內容，並建立 Claude Code 的個別 symlink。全域實體內容是從來源安裝出的副本，並非指回本 repo 的連結；更動 repo 不會即時改變全域安裝。兩平台讀取同一份全域內容，因此直接修改全域技能會同時影響兩者，且重新安裝時可能被覆寫。Antigravity 透過 `skills.json` 讀同一份目錄，所以 `handoff` 也在這 70 項裡。
 
 ```text
 來源（repo）                        全域安裝
@@ -282,9 +282,9 @@ skills/<local>/ ─────────────┘          ↑
                                ~/.claude/skills/<name>         # Claude 個別 symlink
 ```
 
-`handoff` 與 `qmd` 不進入共用全域清單（不論來源分類），另以 `-g -a claude-code --copy -y` 安裝成 Claude Code 的實體副本；Codex 的 `~/.codex/skills/` 客製版保持原樣。專案 `.agents/skills/handoff` 與 `.agents/skills/qmd` 仍存在，會在 Yumi 專案內被發現；這項例外只保護 Codex 的全域客製化版本，不表示專案範圍停用。若新技能需要平台差異，應明確定義例外與驗證規則，不直接修改共用內容的上游 frontmatter。
+`qmd` 不進入共用全域清單，另以 `-g -a claude-code --copy -y` 安裝成 Claude Code 的實體副本。三個 agent 的 QMD 搜尋走本機 `qmd` MCP。Codex 的 `~/.codex/skills/qmd` 已移除，安裝不會重建。`handoff` 不再是這項例外，跟其他 lock 技能一樣進共用目錄。先前額外放在 `~/.agents/skills/clawhub` 的 ClawHub 技能已刪除；技能搜尋用 lock 裡的 `find-skills`。專案 `.agents/skills/qmd` 仍存在，會在 Yumi 專案內被發現；這項例外只讓 `qmd` 留在 Claude 的實體副本，不表示專案範圍停用。若新技能需要平台差異，應明確定義例外與驗證規則，不直接修改共用內容的上游 frontmatter。
 
-skills 安裝可能覆寫 `~/.agents/skills/` 與 Claude skills 目錄的同名項目，**沒有 Yumi 的 dry-run、備份或自動 rollback 保證**。啟用前先檢查並自行備份目標；舊 `~/.codex/skills` 可能與 `~/.agents/skills` 重複，只移除已核對且過時的 Yumi 管理項目，不能整批刪除。Claude skills 根目錄保留為實體目錄，只替換管理清單中的個別項目。`qmd`／`handoff` 的 Codex 客製化內容、Hindsight、`.system`、`synced` 與其他來源的技能維持原樣。Addy 外掛改為下述原生技能安裝；其他外掛與 hooks 設定保留。`make restore` 仍可讀取舊 installer 的合法 skills 備份，但不能回復原生 CLI 的安裝。
+skills 安裝可能覆寫 `~/.agents/skills/` 與 Claude skills 目錄的同名項目，**沒有 Yumi 的 dry-run、備份或自動 rollback 保證**。啟用前先檢查並自行備份目標；舊 `~/.codex/skills` 可能與 `~/.agents/skills` 重複，只移除已核對且過時的 Yumi 管理項目，不能整批刪除。Claude skills 根目錄保留為實體目錄，只替換管理清單中的個別項目。已移除的 Codex `qmd` 客製副本和額外的 `clawhub` 技能不要重建。Hindsight、`.system`、`synced` 與其他來源的技能維持原樣。Addy 外掛改為下述原生技能安裝；其他外掛與 hooks 設定保留。`make restore` 仍可讀取舊 installer 的合法 skills 備份，但不能回復原生 CLI 的安裝。
 
 `make doctor` 會核對專案還原內容、共用全域實體目錄、Claude symlink 的目標與內容雜湊，並確認例外技能是 Claude 的實體副本；Antigravity 這邊則核對安裝的 `skills.json` 與渲染結果一致。原生 CLI 若無法建立連結而退回複製，或連到其他同內容位置，仍會被 doctor 判定失敗；內容相同不代表符合共用安裝結構。共用技能的修正應回到 repo 的本地來源或外部 lock 更新流程，再重新安裝。
 
@@ -292,7 +292,7 @@ repository 的安裝步驟不會自行卸載外掛；既有使用者啟用前仍
 
 #### Addy 外掛改成原生技能後的差異
 
-Claude Code 與 Codex 都改用原生 CLI 安裝全部 25 個 Addy skills，固定為原 Codex 的 0.6.15；Claude 原先的 0.6.13 也對齊此版本。個別技能仍可依任務描述被發現與選用，但外掛的九個 command wrappers（`spec`、`plan`、`build`、`test`、`constraints`、`review`、`webperf`、`code-simplify`、`ship`）不再由 Addy 外掛註冊；Claude 的四個 Addy personas（`code-reviewer`、`test-engineer`、`security-auditor`、`web-performance-auditor`）也不再註冊為代理。上游 `agents/` 檔案可提供工作指引，不能視為目前可呼叫的代理。Yumi 自己的 `gate`／`librarian` 仍由提示與子代理安裝流程管理。
+Claude Code 與 Codex 都改用原生 CLI 安裝全部 25 個 Addy skills。2026-11-03 曾把兩邊對齊到 0.6.15（Claude 原先是 0.6.13）；2026-11-16 的 lock 改釘預設分支 HEAD `39b723ceebf81474d0557c1fecd01eddab585563`。個別技能仍可依任務描述被發現與選用，但外掛的九個 command wrappers（`spec`、`plan`、`build`、`test`、`constraints`、`review`、`webperf`、`code-simplify`、`ship`）不再由 Addy 外掛註冊；Claude 的四個 Addy personas（`code-reviewer`、`test-engineer`、`security-auditor`、`web-performance-auditor`）也不再註冊為代理。上游 `agents/` 檔案可提供工作指引，不能視為目前可呼叫的代理。Yumi 自己的 `gate`／`librarian` 仍由提示與子代理安裝流程管理。
 
 技能選用仍遵守 Yumi 規則：`using-agent-skills`、`interview-me`、`doubt-driven-development` 只在使用者明確點名時套用；變更審查優先用 `ponytail-review`，整個 repo 的健康檢查用 `ponytail-audit`，需要獨立審查時依委派規則使用 `gate`。安裝上游工作流程不會額外啟用自動委派、品質強制機制或放寬授權。
 
@@ -317,10 +317,10 @@ make drift P=claude             # 唯讀：範本與目前設定的差異
 make handoff P=claude           # 啟動 claude，帶入「接手完成設定檔調整」的 prompt（P=codex 同理）
 make drift P=antigravity        # 唯讀：MCP 範本與 ~/.gemini/config/mcp_config.json 的差異
 make handoff P=antigravity      # 啟動 agy --prompt-interactive，接手完成 MCP 設定
-make mcp                        # 三個 agent 都補上缺少的 codegraph、hindsight、bifrost
+make mcp                        # 三個 agent 都補上缺少的 codegraph、hindsight、qmd、bifrost
 ```
 
-Claude、Codex、Antigravity 共用同一組 MCP：`codegraph`（`codegraph serve --mcp`）、`hindsight`（`node $HOME/.hindsight/coding-agents/dist/mcp-server.js`，harness 分別是 `claude-code`、`codex`、`antigravity-cli`）。`features.bifrost` 為真時再加上 `bifrost`，位址用 `local.yaml` 的 `bifrost.url`。這三筆的指令在 `templates/mcp/servers.json`；Codex 與 Antigravity 的範本帶了不含位址與金鑰的 stdio 伺服器。`bifrost` 的 header 只留在本機設定，drift 報告只列名稱。
+Claude、Codex、Antigravity 共用同一組 MCP：`codegraph`（`codegraph serve --mcp`）、`hindsight`（`node $HOME/.hindsight/coding-agents/dist/mcp-server.js`，harness 分別是 `claude-code`、`codex`、`antigravity-cli`）、`qmd`（本機已在跑的 HTTP 服務，`http://127.0.0.1:8181/mcp`）。`features.bifrost` 為真時再加上 `bifrost`，位址用 `local.yaml` 的 `bifrost.url`。stdio 指令與 `qmd` 位址在 `templates/mcp/servers.json`；Codex 與 Antigravity 的範本帶了不含金鑰的伺服器。`bifrost` 的 header 只留在本機設定，drift 報告只列名稱。
 
 `make mcp` 只對缺少的名稱呼叫 `claude mcp add -s user`、`codex mcp add`、`agy mcp add`。已經存在的伺服器不覆寫，其他伺服器也不刪。header 若已在其中一個 agent 上，補新的 `bifrost` 時會沿用，輸出不會印出內容。Hindsight 的 hooks 仍由它自己的安裝程式註冊，這個目標不動 hooks。
 
@@ -354,7 +354,7 @@ make skills-install
 npx skills add https://github.com/vercel-labs/skills --skill find-skills
 ```
 
-這是「來源 URL ＋ `--skill`」的用法範例。本專案的 `find-skills` 已經用 `skills@1.7.6` 釘在 `vercel-labs/skills` 的 `af860243b8c68053b3b5151e3732b9322933674d`，不靠這行未釘 SHA 的指令。要納入或更新可重建清單，仍需改用固定的 CLI 版本與審查過的完整來源 SHA，檢查產生的 lock，再套用全域安裝。
+這是「來源 URL ＋ `--skill`」的用法範例。本專案的 `find-skills` 已經用 `skills@1.7.6` 釘在 `vercel-labs/skills` 的 `50894c1d98bc45ca1ab127213e59d6525065b5e7`，不靠這行未釘 SHA 的指令。要納入或更新可重建清單，仍需改用固定的 CLI 版本與審查過的完整來源 SHA，檢查產生的 lock，再套用全域安裝。
 
 ---
 

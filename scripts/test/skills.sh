@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # nested skill rather than allowing name-only discovery to replace it.
     assert entries['nopua']['skillPath'] == 'skills/nopua/SKILL.md'
     local = {p.parent.name for p in (root/'skills').glob('*/SKILL.md')} - locked
-    codex_exceptions = {'handoff', 'qmd'}
+    codex_exceptions = {'qmd'}
     expected = [('./.agents/skills', locked-codex_exceptions, ['-g', '-a', 'codex', 'claude-code', '-y']),
                 ('./.agents/skills', locked & codex_exceptions, ['-g', '-a', 'claude-code', '--copy', '-y']),
                 ('./skills', local-codex_exceptions, ['-g', '-a', 'codex', 'claude-code', '-y'])]

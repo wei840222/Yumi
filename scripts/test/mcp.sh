@@ -28,9 +28,11 @@ assert agy["hindsight"]["args"] == spec["hindsight"]["args"] == codex["hindsight
 assert agy["hindsight"]["env"]["HINDSIGHT_MCP_HARNESS"] == spec["harness"]["antigravity"]
 assert codex["hindsight"]["env"]["HINDSIGHT_MCP_HARNESS"] == spec["harness"]["codex"]
 assert spec["harness"]["claude"] == "claude-code"
-assert "bifrost" not in agy and "bifrost" not in codex
+assert spec["qmd"]["url"] == "http://127.0.0.1:8181/mcp"
+assert agy["qmd"]["serverUrl"] == spec["qmd"]["url"] == codex["qmd"]["url"]
+assert "command" not in spec["qmd"] and "bifrost" not in agy and "bifrost" not in codex
 PY
-t "tracked templates agree on codegraph and hindsight, without bifrost" test $? -eq 0
+t "tracked templates agree on codegraph, hindsight, and loopback qmd, without bifrost" test $? -eq 0
 
 cat > "$tmp/on.yaml" <<'YAML'
 features: {bifrost: true, gitea: false}
@@ -99,10 +101,14 @@ export YUMI_LOCAL=$tmp/on.yaml PATH=$tmp/bin:$PATH
 t "ensure adds bifrost only where it is missing" has 'antigravity bifrost: add' "$tmp/out"
 t "ensure adds the missing codex bifrost server" has 'codex bifrost: add' "$tmp/out"
 t "ensure leaves the existing claude bifrost server" has 'claude bifrost: keep' "$tmp/out"
+t "ensure adds the missing qmd server on each agent" has 'claude qmd: add' "$tmp/out"
+t "ensure adds the missing codex qmd server" has 'codex qmd: add' "$tmp/out"
+t "ensure adds the missing antigravity qmd server" has 'antigravity qmd: add' "$tmp/out"
 t "ensure output does not contain the credential" lacks SENTINEL-VK "$tmp/out"
 t "ensure errors do not contain the credential" lacks SENTINEL-VK "$tmp/err"
 t "agy receives the existing header" has SENTINEL-VK "$tmp/agy.args"
 t "the codex command line does not receive the header" lacks SENTINEL-VK "$tmp/codex.args"
 t "the codex config receives the header after add" has SENTINEL-VK "$CODEX_HOME/config.toml"
-t "an existing claude server is not sent to the CLI" test ! -s "$tmp/claude.args"
+t "an existing claude bifrost server is not sent to the CLI" lacks bifrost "$tmp/claude.args"
+t "claude qmd add uses the loopback url" has 'http://127.0.0.1:8181/mcp' "$tmp/claude.args"
 exit "$status"

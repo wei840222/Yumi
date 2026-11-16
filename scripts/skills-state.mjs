@@ -99,7 +99,7 @@ async function check(name, dir, expected, label) {
 
 const claude = join(process.env.CLAUDE_HOME || process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'skills');
 const codex = join(homedir(), '.agents', 'skills');
-const codexExceptions = new Set(['handoff', 'qmd']);
+const codexExceptions = new Set(['qmd']);
 
 async function checkSharedLink(name, label) {
   const target = join(codex, name);

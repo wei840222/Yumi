@@ -7,6 +7,9 @@
     "command": "node",
     "args": ["$HOME/.hindsight/coding-agents/dist/mcp-server.js"]
   },
+  "qmd": {
+    "url": "http://127.0.0.1:8181/mcp"
+  },
   "harness": {
     "claude": "claude-code",
     "codex": "codex",

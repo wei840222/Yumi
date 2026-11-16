@@ -108,7 +108,11 @@ if live is None:
 walk(expand(tpl), live, "")
 if platform == "claude":
     spec = servers()
-    expected = {"codegraph": spec["codegraph"], "hindsight": hindsight(spec)}
+    expected = {
+        "codegraph": spec["codegraph"],
+        "hindsight": hindsight(spec),
+        "qmd": {"url": spec["qmd"]["url"]},
+    }
     if bifrost_url:
         expected["bifrost"] = {"url": bifrost_url}
     try:

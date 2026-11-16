@@ -12,10 +12,11 @@ project_doc_max_bytes = 65536
 [features]
 hooks = true
 
-# Shared stdio MCP servers. Claude, Codex, and Antigravity use the same
-# commands; the harness name is the only per-agent value. bifrost is compared
-# from local.yaml when features.bifrost is true, and its credential stays in
-# the live config rather than this file.
+# Shared MCP servers. Claude, Codex, and Antigravity use the same commands;
+# the harness name is the only per-agent value. qmd is the loopback HTTP
+# server started by the user qmd-mcp-http service. bifrost is compared from
+# local.yaml when features.bifrost is true, and its credential stays in the
+# live config rather than this file.
 
 [mcp_servers.codegraph]
 command = "codegraph"
@@ -25,3 +26,6 @@ args = ["serve", "--mcp"]
 command = "node"
 args = ["$HOME/.hindsight/coding-agents/dist/mcp-server.js"]
 env = { HINDSIGHT_MCP_HARNESS = "codex" }
+
+[mcp_servers.qmd]
+url = "http://127.0.0.1:8181/mcp"
