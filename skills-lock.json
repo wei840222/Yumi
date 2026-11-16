@@ -223,6 +223,20 @@
       "computedHash": "620a972a0163372c263bf3cd31e9766573353b6d93210ff34812e83c300fba89",
       "installMode": "copy"
     },
+    "gitea": {
+      "source": "clawhub.ai",
+      "sourceUrl": "https://clawhub.ai/wei840222/skills/gitea",
+      "sourceType": "well-known",
+      "computedHash": "0144e4de2069c7e68028479c591f7ee5b50b455502b45a6ecf1d023e9f9fed65",
+      "wellKnownDigest": "sha256:c67b41e84c5944bb2cc3f0bbb1bc99b4d3849fa5b9159af141eb3103931d8b11"
+    },
+    "gog": {
+      "source": "clawhub.ai",
+      "sourceUrl": "https://clawhub.ai/steipete/skills/gog",
+      "sourceType": "well-known",
+      "computedHash": "bd45352b1f9e2bea85e04805dde43f7b8536c182cbed7c5c09c2dd1da21c7d32",
+      "wellKnownDigest": "sha256:b01b041f97393f19153131a28f4b74d038e37540bec9fe2a8ebf23e6dd03f4fb"
+    },
     "grill-with-docs": {
       "source": "mattpocock/skills",
       "ref": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
