@@ -7,7 +7,7 @@ This repository's own files are MIT-licensed (see `LICENSE`). Six tracked local/
 | Skill | Source | License |
 | :-- | :-- | :-- |
 | `in-depth-research` | Adapted (v1.1.1) from the ClawHub skill of the same name by `@ivangdavila` | MIT-0 |
-| `clawhub` | [`openclaw/openclaw`](https://github.com/openclaw/openclaw), `skills/clawhub` (identical copy) | MIT, Copyright (c) 2026 OpenClaw Foundation (text below) |
+| `gog-tasks-handoff` | Adapted in this repository from the OpenClaw skill of the same name | MIT (this repository's `LICENSE`) |
 | `anydoc`, `codegraph`, `gitea` | ClawHub, `@wei840222` (this repository's author) | MIT-0 |
 | `yumi-persona` | `wei840222` | MIT |
 
@@ -17,7 +17,7 @@ MIT-0 does not require attribution; the authors are credited here anyway.
 
 ## External skills restored by the native CLI
 
-On **2026-11-03**, fetching changed from git submodules to `skills@1.7.6`. The committed, CLI-generated `skills-lock.json` pins 63 external skills to full commit SHAs and content hashes. Restored files live in the ignored project `.agents/skills/` directory and are not distributed as repository contents. The old `upstream/` directory was removed locally after native installation and verification that no old symlinks remained. The migrated local directories `skills/analyze`, `skills/compare`, `skills/cx`, `skills/diverge`, `skills/plan`, `skills/qmd`, `skills/synthesize`, and `skills/treemd` remain only as ignored historical data; this repository no longer tracks submodules or `.gitmodules`.
+On **2026-11-03**, fetching changed from git submodules to `skills@1.7.6`. The committed, CLI-generated `skills-lock.json` pins 64 external skills to full commit SHAs and content hashes. `find-skills` was added on **2026-11-16** from `vercel-labs/skills` commit `af860243b8c68053b3b5151e3732b9322933674d`; that revision's root `LICENSE` is MIT, Copyright (c) 2026 Vercel, Inc. The copied OpenClaw `clawhub` skill is no longer tracked in `skills/`. Restored files live in the ignored project `.agents/skills/` directory and are not distributed as repository contents. The old `upstream/` directory was removed locally after native installation and verification that no old symlinks remained. The migrated local directories `skills/analyze`, `skills/compare`, `skills/cx`, `skills/diverge`, `skills/plan`, `skills/qmd`, `skills/synthesize`, and `skills/treemd` remain only as ignored historical data; this repository no longer tracks submodules or `.gitmodules`.
 
 The original source and license records below are retained from the 2026-10-22 check; they were not all rechecked during this migration. Each upstream project's applicable license continues to govern its files; using the CLI does not grant additional rights. Two skills (`ponytail-audit` and `ponytail-review`) share one source repository. The five former local copies now fetched from `wei840222/omni-skills` were originally sourced from ClawHub author `@ivangdavila` under MIT-0. Their selected historical commits reproduce the former complete skill directories byte for byte, including metadata; this changes fetching without upgrading those skill contents. The full commit references are recorded in `skills-lock.json`.
 
@@ -49,29 +49,4 @@ The Matt selection adds 11 user-selected skills and three support skills from `m
 | `huashu-design` | <https://github.com/alchaincyf/huashu-design> | MIT, Copyright (c) 2026 alchaincyf |
 | `nopua` | <https://github.com/wuji-labs/nopua> | MIT, Copyright (c) 2026 WUJI (wuji-labs) |
 | `prompt-engineering-expert` | <https://github.com/TomsTools11/prompt-engineering-expert> | **No license declared upstream.** Fetched to machine-local ignored storage by the CLI; its contents are not distributed in this repository. This change does not establish permission to use or redistribute it. |
-
-## License text: OpenClaw (`skills/clawhub`)
-
-```text
-MIT License
-
-Copyright (c) 2026 OpenClaw Foundation
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+| `skills` (`find-skills`) | <https://github.com/vercel-labs/skills/tree/af860243b8c68053b3b5151e3732b9322933674d> | MIT, Copyright (c) 2026 Vercel, Inc. ([license at pinned revision](https://github.com/vercel-labs/skills/blob/af860243b8c68053b3b5151e3732b9322933674d/LICENSE)) |

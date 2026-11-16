@@ -177,6 +177,14 @@
       "computedHash": "f6f4c46da613b9631c666976169d5fdddafe33e072377824da224e8712abfb2c",
       "installMode": "copy"
     },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "ref": "af860243b8c68053b3b5151e3732b9322933674d",
+      "sourceType": "github",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "computedHash": "913b9d37d0d54047dd65222bb8c67b2bf04e3cb87dcad1729068d7a8b2c8c396",
+      "installMode": "copy"
+    },
     "freud-skill": {
       "source": "alchaincyf/freud-skill",
       "ref": "fb3a980e065e9bf8f5b8306646a08fb64fd17736",
