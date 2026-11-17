@@ -133,6 +133,7 @@ fi
 codex_worker_files=(claude/CLAUDE.md codex/AGENTS.md antigravity/GEMINI.md antigravity/rules/yumi-delegation.md)
 for f in "${codex_worker_files[@]}"; do
   if grep -q '### Execution by Codex' "$out/$f"; then printf 'FAIL: %s has the Codex workflow with features.codex_worker=false\n' "$f"; status=1; fi
+  if grep -q 'Codex is the default worker' "$out/$f"; then printf 'FAIL: %s prefers Codex with features.codex_worker=false\n' "$f"; status=1; fi
 done
 worker_values=$(mktemp --suffix=.yaml); worker_dist=$(mktemp -d)
 trap 'rm -rf "$out" "$on_values" "$on_dist" "$legacy_values" "$legacy_dist" "$worker_values" "$worker_dist"' EXIT
@@ -141,7 +142,18 @@ if YUMI_LOCAL="$worker_values" YUMI_DIST="$worker_dist" "$root/scripts/build.sh"
   for f in "${codex_worker_files[@]}"; do
     case "$f" in
       claude/CLAUDE.md|antigravity/rules/yumi-delegation.md)
-        grep -q '### Execution by Codex' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Codex workflow when enabled\n' "$f"; status=1; } ;;
+        grep -q '### Execution by Codex' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Codex workflow when enabled\n' "$f"; status=1; }
+        for phrase in 'Codex is the default worker' 'quota is exhausted' 'A missing Orca workspace is not a Codex failure' 'Do not retry a quota result'; do
+          grep -qF -- "$phrase" "$worker_dist/$f" || { printf 'FAIL: %s lost the Codex preference control "%s"\n' "$f" "$phrase"; status=1; }
+        done
+        if grep -q 'do the step locally' "$worker_dist/$f"; then printf 'FAIL: %s still falls back to local execution\n' "$f"; status=1; fi
+        case "$f" in
+          claude/CLAUDE.md)
+            grep -qF '`general-purpose` via the `Agent` tool' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Claude Codex fallback\n' "$f"; status=1; } ;;
+          antigravity/rules/yumi-delegation.md)
+            grep -qF '`self` via `invoke_subagent`' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Antigravity Codex fallback\n' "$f"; status=1; } ;;
+        esac
+        ;;
       *)
         if grep -q '### Execution by Codex' "$worker_dist/$f"; then printf 'FAIL: %s has the Codex workflow on an excluded platform file\n' "$f"; status=1; fi ;;
     esac

@@ -43,20 +43,24 @@
 
 Choose the channel by whether a result must come back and whether the recipient is online:
 
+{{ if and (ne .platform.id "codex") (index .local.features "codex_worker") -}}
+- Result comes back and the work changes files, or it would otherwise use the general worker: a Codex worker (Execution by Codex). Native subagents stay on code search, review, and external research. They receive that general-worker package only after Codex errors or its quota is exhausted.
+{{ else -}}
 - Result comes back, recipient can run now: a supervised worker (your subagents, an Orca worker through the `orchestration` skill, or the Codex and review workflows below when present).
+{{ end -}}
 - Nothing comes back and Baby continues in that Orca workspace: the `orca-cli` skill.
 - The same task continues in a fresh session or an agent Baby picks: a handoff document (`handoff` skill where installed).
 - Recipient offline, or the request needs a record across machines and days: Google Tasks through the `gog-tasks-handoff` skill. Read Yumi's own list only when Baby asks.{{ if and (ne .platform.id "codex") (index .local.features "codex_worker") }}
 
 ### Execution by Codex
 
-Baby pre-authorized (2026-11-15) handing settled implementation steps to a Codex worker: edits, tests, refactors, and migrations whose plan is already agreed. Yumi keeps planning, review, acceptance, and every confirm-first action; Codex only changes files.
+Codex is the default worker for file-changing work and for any task that would otherwise use the general worker: edits, tests, refactors, and migrations whose plan is already agreed. Yumi keeps planning, review, acceptance, and every confirm-first action. Codex only changes files. Baby pre-authorized this path on 2026-11-15.
 
 1. Start from a committed tree so Codex's diff stays separable.
 2. Write a dispatch package (the six fields and the acceptance schema above) to a file. It forbids commit, push, merge, deploy, account or secret access, and edits outside the target directory.
-3. In Orca (the usual case), load the `orchestration` skill, follow its version-matched guide, start `worker-start --agent codex --worktree current --spec-file <package-file>` (`new-child` for parallel work), and end the turn until Orca wakes you. Outside Orca, run `codex exec -C <repo> -s workspace-write -o <result-file> - < <package-file>` in the background with a bounded timeout, never with `--dangerously-bypass-approvals-and-sandbox`.
+3. When this session is an Orca workspace, load the `orchestration` skill, follow its version-matched guide, start `worker-start --agent codex --worktree current --spec-file <package-file>` (`new-child` for parallel work), and end the turn until Orca wakes you. Otherwise run `codex exec -C <repo> -s workspace-write -o <result-file> - < <package-file>` in the background with a bounded timeout, never with `--dangerously-bypass-approvals-and-sandbox`. A missing Orca workspace is not a Codex failure.
 4. Accept it like any worker: read the diff, rerun the tests yourself, and check `MUST NOT DO`; then commit under the standing authorization.
-5. Report it as a Codex delegation with the dispatch or session id. If Codex is unavailable or fails twice, do the step locally and say so.{{ end }}{{ if and .local.features.gitea (index .local.features "review_agent") }}{{ $_ := test.Required "review_agent.name is required" .local.review_agent.name }}{{ $_ = test.Required "review_agent.gitea_user is required" .local.review_agent.gitea_user }}{{ $_ = test.Required "review_agent.openclaw_agent is required" .local.review_agent.openclaw_agent }}
+5. Report it as a Codex delegation with the dispatch or session id. On a Codex error (non-zero exit, missing `codex` binary, or auth failure) or when the output says the usage limit, rate limit, or quota is exhausted, stop and dispatch that same package to the native general worker ({{ if eq .platform.id "claude" }}`general-purpose` via the `Agent` tool{{ else }}`self` via `invoke_subagent`{{ end }}). Say which path ran and why. Do not retry a quota result.{{ end }}{{ if and .local.features.gitea (index .local.features "review_agent") }}{{ $_ := test.Required "review_agent.name is required" .local.review_agent.name }}{{ $_ = test.Required "review_agent.gitea_user is required" .local.review_agent.gitea_user }}{{ $_ = test.Required "review_agent.openclaw_agent is required" .local.review_agent.openclaw_agent }}
 
 ### Review by {{ .local.review_agent.name }}
 

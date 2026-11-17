@@ -11,7 +11,8 @@ features:
   gitea: false
   # Include the workflow for sending a PR to a reviewer agent through the OpenClaw CLI (needs features.gitea).
   review_agent: false
-  # Include the workflow for handing settled implementation steps to a Codex worker via Orca or `codex exec` (Claude Code and Antigravity only).
+  # Claude Code and Antigravity prefer a Codex worker for file-changing and general-worker tasks.
+  # The native general worker is the fallback after a Codex error or an exhausted quota. Off in the public render.
   codex_worker: false
 
 review_agent:
