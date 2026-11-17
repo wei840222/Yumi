@@ -29,7 +29,7 @@
 
 `features.review_agent` 開啟時（需同時開 `features.gitea`），共用的委派段（`src/prompt/partials/delegation.md`）會多一節「Review by <name>」，三個平台同步：開 PR、用 API 指定 reviewer、**再用 `openclaw agent` 實際請審查代理看**、在有上限的背景等待中只採計該審查者針對固定 commit、且 PR 目前 head 仍是該 commit 的決議，之後的修正、推送、回覆與合併都不擴權：只在你的請求與既有授權涵蓋時才做。審查者名稱、Gitea 帳號與 `openclaw` agent id 寫在 `local.yaml` 的 `review_agent`，開啟時三個欄位都必填（空值會讓 build 失敗），審查者的 Gitea 帳號也會納入 `make hygiene` 的個人值掃描；預設關閉，公開版不含這一節。
 
-`features.codex_worker` 開啟時，委派段會多一節「Execution by Codex」，只在 Claude Code 與 Antigravity 渲染，Codex 本身不包含。已議定計畫的實作步驟會透過 Orca 的 `orchestration` worker（`--agent codex`）派工；在 Orca 之外則使用 `codex exec`，搭配 `workspace-write` sandbox。Yumi 保留規劃、審查與驗收，Codex 只編輯檔案，不做 commit 或 push；預設關閉，公開版不含這一節。
+`features.codex_worker` 開啟時，委派段會多一節「Execution by Codex」，只在 Claude Code 與 Antigravity 渲染，Codex 本身不包含。改檔與原本會交給一般工人（Claude 的 `general-purpose`、Antigravity 的 `self`）的工作，預設改派 Codex：人在 Orca workspace 時用 `orchestration` 的 `worker-start --agent codex`，否則用 `codex exec` 搭配 `workspace-write` sandbox。程式搜尋、`gate` 審查與 `librarian` 研究仍走各平台原生子代理。Codex 回傳錯誤，或輸出顯示 usage limit、rate limit、額度用盡時，才把同一份派工包退回那個原生一般工人，並說明走了哪一條；額度用盡不重試。沒有 Orca workspace 不算 Codex 失敗。Yumi 保留規劃、審查與驗收，Codex 只編輯檔案，不做 commit 或 push；預設關閉，公開版不含這一節。
 
 ---
 
