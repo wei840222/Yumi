@@ -13,3 +13,13 @@ baseline_dir() {
 skip() { printf 'SKIP: %s\n' "$*"; exit 0; }
 fail() { printf 'FAIL: %s\n' "$*"; exit 1; }
 pass() { printf 'PASS: %s\n' "$*"; }
+
+# The mixed line endings and missing final newline catch rewrites outside the block.
+write_test_soul() {
+  mkdir -p "$(dirname "$1")"
+  {
+    printf '# Yumi\r\n## How I work\r\nProject routing\r\n<!-- yumi:persona:start -->\r\n'
+    cat "$2"
+    printf '<!-- yumi:persona:end -->\r\n## Never\r\nBot-specific rule'
+  } > "$1"
+}

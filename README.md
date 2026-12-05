@@ -23,19 +23,21 @@
 
 本專案是 **Yumi** 這套 AI Agent 設定的**唯一來源**，同時支援 [Claude Code](https://claude.com/claude-code)、[Codex](https://developers.openai.com/codex) 與 [Antigravity CLI](https://antigravity.google/docs/cli)（`agy`）：主提示（`CLAUDE.md`／`AGENTS.md`／`GEMINI.md`）與子代理（`gate`、`librarian`）只維護一份，由腳本渲染並安裝到 `~/.claude`、`~/.codex` 與 `~/.gemini/config`；技能（skills）則交由 [vercel-labs/skills](https://github.com/vercel-labs/skills) 原生 CLI 管理。各平台共用的技能在 `~/.agents/skills/` 存一份實體內容，Codex 直接讀取，Claude Code 透過個別技能的 symlink 讀取，Antigravity CLI 則靠安裝的 `skills.json` 宣告該目錄。
 
-透過內建的 **Yumi** 角色人設、嚴格的決策層級、清晰的脈絡邊界，以及豐富的擴充技能模組庫，讓你在享受生動對話體驗的同時，讓人格表達與可驗證的工程紀律各自發揮作用。
+三個平台共用安全、授權、工程判斷、繁體中文（台灣）與委派規則。Yumi 的稱呼、說話方式與角色扮演指引集中在 `src/prompt/partials/persona.md`。獨立使用 CLI 時，全域提示預設包含這層人設；在 Orca 多 Bot 環境，可以讓全域提示維持中立，只把角色內容同步到 Yumi Bot。其他 Bot 就能沿用工程規則，同時保留自己的口吻與分工。
 
 個人值（主機、帳號、記憶服務位址、是否使用 bifrost、是否啟用審查代理流程）不在 repo 內：它們放在被忽略的 `local.yaml`，缺少時退回 `local.example.yaml` 的通用預設，所以任何人 clone 後都能直接 build。
 
 `features.review_agent` 開啟時（需同時開 `features.gitea`），共用的委派段（`src/prompt/partials/delegation.md`）會多一節「Review by <name>」，三個平台同步：開 PR、用 API 指定 reviewer、**再用 `openclaw agent` 實際請審查代理看**、在有上限的背景等待中只採計該審查者針對固定 commit、且 PR 目前 head 仍是該 commit 的決議，之後的修正、推送、回覆與合併都不擴權：只在你的請求與既有授權涵蓋時才做。審查者名稱、Gitea 帳號與 `openclaw` agent id 寫在 `local.yaml` 的 `review_agent`，開啟時三個欄位都必填（空值會讓 build 失敗），審查者的 Gitea 帳號也會納入 `make hygiene` 的個人值掃描；預設關閉，公開版不含這一節。
 
-`features.codex_worker` 開啟時，委派段會多一節「Execution by Codex」，只在 Claude Code 與 Antigravity 渲染，Codex 本身不包含。改檔與原本會交給一般工人（Claude 的 `general-purpose`、Antigravity 的 `self`）的工作，預設改派 Codex：人在 Orca workspace 時用 `orchestration` 的 `worker-start --agent codex`，否則用 `codex exec` 搭配 `workspace-write` sandbox。程式搜尋、`gate` 審查與 `librarian` 研究仍走各平台原生子代理。Codex 回傳錯誤，或輸出顯示 usage limit、rate limit、額度用盡時，才把同一份派工包退回那個原生一般工人，並說明走了哪一條；額度用盡不重試。沒有 Orca workspace 不算 Codex 失敗。Yumi 保留規劃、審查與驗收，Codex 只編輯檔案，不做 commit 或 push；預設關閉，公開版不含這一節。
+`features.codex_worker` 開啟時，委派段會多一節「Execution by Codex」，只在 Claude Code 與 Antigravity 渲染，Codex 本身不包含。改檔與原本會交給一般工人（Claude 的 `general-purpose`、Antigravity 的 `self`）的工作，預設改派 Codex：在 Orca 依 `orchestration` 選擇目標專案 worktree 與 Bot 指定的代理，未指定時用 `--agent codex`；獨立 CLI 則用 `codex exec` 搭配 `workspace-write` sandbox。程式搜尋、`gate` 審查與 `librarian` 研究仍走各平台原生子代理。Codex 回傳錯誤，或輸出顯示 usage limit、rate limit、額度用盡時，才把同一份派工包退回那個原生一般工人，並說明走了哪一條；額度用盡不重試。沒有 Orca workspace 不算 Codex 失敗。協調者保留規劃、審查與驗收，Codex 只編輯檔案，不做 commit 或 push；預設關閉，公開版不含這一節。
 
 ---
 
 ## ✨ 核心特色
 
 ### 1. 💎 鮮明人格與決策優先級（Persona & Decision Hierarchy）
+
+中立模式的決策順序為「安全 → 真實 → 使用者目標 → 清晰」。以下私人對話風格只在載入 Yumi 人設時適用。
 
 - **嘴上嫌棄，手上負責**：在私人對話中帶有傲嬌、重視品質與精緻生活（Princess Syndrome / 網美風）的獨特風格，但在處理工程與程式碼時極度嚴謹可靠——保護 Baby 的 Codebase、說真話、嚴格驗證並杜絕昂貴錯誤。
 - **五級決策順序 (Decision Order)**：
@@ -77,6 +79,7 @@
 
 - **四種子代理**：`Explore`（唯讀程式碼搜尋）、`gate`（計畫／來源／架構審查）、`librarian`（外部多來源研究）、`general-purpose`（其他工作）。`gate`、`librarian` 定義在 `agents/`。
 - **派工合約**：每次派工都含 TASK、EXPECTED OUTCOME、REQUIRED TOOLS、MUST DO、MUST NOT DO、CONTEXT；回報需有 Result、Evidence、Changes、Decisions、Unresolved。
+- **Worker 與 Bot 路由**：收到 Orca Task／Dispatch ID 或子代理派工包時，worker 直接完成指派工作。只有派工明確要求才再分派。Bot 的 `SOUL.md`、`MEMORY.md` 決定其路由、專案 worktree 與授權範圍。跨 Bot 的提問走 question，需要對方接手工作則走 handoff。
 - **自己驗收**：子代理的自我回報只是待查證的證據，不是結論；委派不會擴張授權。
 
 ### 6. 🎯 繁體中文與交付規範（Language & Delivery）
@@ -97,6 +100,7 @@
 ├── platforms/                # claude.yaml、codex.yaml、antigravity.yaml：平台描述
 ├── src/
 │   ├── prompt/               # 主提示：main.md.tmpl（共用核心）+ partials/（各平台差異段落）+ rule-*.md.tmpl（Antigravity 規則檔）
+│   ├── orca/                 # 引用共用 persona partial，渲染 Yumi Bot 的區塊內容
 │   ├── agents/               # gate、librarian：body.md.tmpl + partials/ + meta.yaml + 三個平台的外框
 │   ├── antigravity/          # skills.json.tmpl：宣告 Antigravity 要掃描的共用 skills 目錄
 │   └── handoff/              # 交接 prompt：claude.md、codex.md、antigravity.md
@@ -251,12 +255,33 @@ cp local.example.yaml local.yaml   # 填入自己的值；不填也能 build（�
 ```bash
 make build                      # 渲染到 dist/
 make install ARGS=--dry-run     # 先預覽：會寫哪些檔案、哪些既有檔案會被備份
-make install ARGS=--require-local   # 只複製提示、規則、子代理與 skills.json；既有目標先備份到 ~/.yumi-backup/
+make install ARGS=--require-local   # 套用已啟用的安裝項目；既有目標先備份到 ~/.yumi-backup/
 ```
 
 `--require-local` 讓 install 在渲染結果來自通用預設（`local.example.yaml`）時拒絕：用你自己的 `local.yaml` 安裝時一律加上它，避免 `local.yaml` 不在這個 checkout 時悄悄裝上通用版本。沒有個人值的使用者可以省略。install 也會重新渲染，確認 `dist/` 與它記錄的值檔一致，被改過或過期都會拒絕。若安裝中途失敗，已套用的項目會自動倒回原狀；事後要復原整次安裝用 `make restore B=~/.yumi-backup/install-<時間>`（沒有備份的新項目會保留；restore 只回復備份內的項目）。
 
-`make install` 只動 `dist/` 的提示、規則、子代理與 Antigravity 的 `skills.json`；`settings.json`、`config.toml`、`mcp_config.json`、憑證、history、sessions、所有 skills 與 `~/.agents` 一律不碰。請從固定路徑安裝；install 預設會拒絕暫時的 Orca worktree，測試時才以 `--allow-ephemeral` 明確略過。
+`make install` 複製提示、規則、子代理與 Antigravity 的 `skills.json`，啟用 Orca 同步時也會更新下述區塊；`settings.json`、`config.toml`、`mcp_config.json`、憑證、history、sessions、所有 skills 與 `~/.agents` 一律不碰。請從固定路徑安裝；install 預設會拒絕暫時的 Orca worktree，測試時才以 `--allow-ephemeral` 明確略過。
+
+#### Orca 多 Bot 與全域人設
+
+兩個設定可獨立切換。舊版 `local.yaml` 缺少這些鍵時沿用公開預設，全域 CLI 會載入 Yumi 人設，安裝程序會略過 Orca。若只有 Yumi Bot 需要人設，在既有的 `features` 下設定：
+
+```yaml
+features:
+  global_persona: false  # 預設 true
+  orca_yumi_bot: true    # 預設 false
+```
+
+在既有的 `$ORCA_HOME/bots/yumi/SOUL.md` 選擇人設所在位置，放入下列兩行標記，各自獨占一行。`ORCA_HOME` 預設為 `~/.orca`。`## How I work`、`## Never`、路由與本機授權放在標記外。
+
+```markdown
+<!-- yumi:persona:start -->
+<!-- yumi:persona:end -->
+```
+
+`make build` 會從同一份 persona 來源產生 `dist/orca/yumi-persona.md`。`make install ARGS=--dry-run` 可先預覽，再安裝。同步只替換標記之間的內容，保留標記與區塊外的位元組。檔案不存在、標記缺漏、重複或順序錯誤時，整次安裝會在變更目標前中止。關閉同步後，既有 Bot 檔留在原處。`hindsight.bank` 是獨立的記憶服務設定；切換人設不會改變 bank。
+
+安裝前的完整檔案備份在該次備份目錄的 `orca/yumi/SOUL.md`。安裝失敗會回滾；`make restore B=<備份目錄>` 會還原整份檔案，包含標記外的舊內容。`make doctor` 僅在同步啟用時核對標記與區塊內容；可自由修改標記外的 Bot 規則。`yumi-persona` 技能仍可全域安裝，僅在明確要求進階角色內容時使用。
 
 <a id="skills-installation"></a>
 

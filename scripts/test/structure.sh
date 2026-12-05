@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016  # Markdown assertions contain literal backticks.
 # Public-safe structure test: build with local.example.yaml only. Runs anywhere.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -101,7 +102,7 @@ if YUMI_LOCAL="$on_values" YUMI_DIST="$on_dist" "$root/scripts/build.sh" 2>/dev/
     grep -q 'openclaw agent --agent main --message-file' "$on_dist/$f" || { printf 'FAIL: %s lacks the reviewer workflow when enabled\n' "$f"; status=1; }
     grep -q '{{' "$on_dist/$f" && { printf 'FAIL: %s has unrendered template syntax when enabled\n' "$f"; status=1; }
     # The controls reviewers asked for must survive edits: which review counts, and no expanded authority.
-    for phrase in 'commit_id' 'pinned SHA' 'not stale or dismissed' 'PR head still equals' 'Authority does not expand' 'only if Baby asked'; do
+    for phrase in 'commit_id' 'pinned SHA' 'not stale or dismissed' 'PR head still equals' 'Authority does not expand' 'merge only if the user asked or explicitly pre-authorized that merge'; do
       grep -qF -- "$phrase" "$on_dist/$f" || { printf 'FAIL: %s lost the reviewer workflow control "%s"\n' "$f" "$phrase"; status=1; }
     done
   done
@@ -120,7 +121,7 @@ done
 # A values file written before the flag existed (gitea on, no review_agent keys) must still build, without the section.
 legacy_values=$(mktemp --suffix=.yaml); legacy_dist=$(mktemp -d)
 trap 'rm -rf "$out" "$on_values" "$on_dist" "$legacy_values" "$legacy_dist"' EXIT
-sed -e 's/^  gitea: false/  gitea: true/' -e '/review_agent/d' -e '/gitea_user: reviewer-user/d' -e '/openclaw_agent: main/d' -e '/^  name: Reviewer/d' "$root/local.example.yaml" > "$legacy_values"
+sed -e 's/^  gitea: false/  gitea: true/' -e '/^  global_persona:/d' -e '/^  orca_yumi_bot:/d' -e '/review_agent/d' -e '/gitea_user: reviewer-user/d' -e '/openclaw_agent: main/d' -e '/^  name: Reviewer/d' "$root/local.example.yaml" > "$legacy_values"
 if YUMI_LOCAL="$legacy_values" YUMI_DIST="$legacy_dist" "$root/scripts/build.sh" 2>/dev/null; then
   for f in "${review_files[@]}"; do
     if grep -q 'openclaw agent' "$legacy_dist/$f"; then printf 'FAIL: %s has the reviewer workflow without the flag in the values\n' "$f"; status=1; fi
@@ -141,13 +142,16 @@ grep -qF 'fall back to `general-purpose` and say so' "$out/claude/CLAUDE.md" || 
 grep -qF 'fall back to `self` and say so' "$out/antigravity/rules/yumi-delegation.md" || { printf 'FAIL: antigravity delegation lost the direct missing-type fallback\n'; status=1; }
 worker_values=$(mktemp --suffix=.yaml); worker_dist=$(mktemp -d)
 trap 'rm -rf "$out" "$on_values" "$on_dist" "$legacy_values" "$legacy_dist" "$worker_values" "$worker_dist"' EXIT
-sed 's/^  codex_worker: false/  codex_worker: true/' "$root/local.example.yaml" > "$worker_values"
+sed -e 's/^  codex_worker: false/  codex_worker: true/' -e 's/^  global_persona: true/  global_persona: false/' \
+    -e 's/^  orca_yumi_bot: false/  orca_yumi_bot: true/' -e 's/^  gitea: false/  gitea: true/' \
+    -e 's/^  bifrost: false/  bifrost: true/' -e 's/^  review_agent: false/  review_agent: true/' \
+    -e 's/^  bank: yumi/  bank: team/' "$root/local.example.yaml" > "$worker_values"
 if YUMI_LOCAL="$worker_values" YUMI_DIST="$worker_dist" "$root/scripts/build.sh" 2>/dev/null; then
   for f in "${codex_worker_files[@]}"; do
     case "$f" in
       claude/CLAUDE.md|antigravity/rules/yumi-delegation.md)
         grep -q '### Execution by Codex' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Codex workflow when enabled\n' "$f"; status=1; }
-        for phrase in 'Codex is the default worker' 'quota is exhausted' 'A missing Orca workspace is not a Codex failure' 'Do not retry a quota result' 'send that work through Execution by Codex first' 'before any native subagent'; do
+        for phrase in 'Codex is the default worker' 'quota is exhausted' 'A missing Orca workspace is not a Codex failure' 'Do not retry a quota result' 'send that work through Execution by Codex first' 'before any native subagent' 'target project worktree' '--agent codex' 'codex exec -C <repo> -s workspace-write -o <result-file> - < <package-file>'; do
           grep -qF -- "$phrase" "$worker_dist/$f" || { printf 'FAIL: %s lost the Codex preference control "%s"\n' "$f" "$phrase"; status=1; }
         done
         if grep -q 'do the step locally' "$worker_dist/$f"; then printf 'FAIL: %s still falls back to local execution\n' "$f"; status=1; fi
@@ -167,6 +171,46 @@ if YUMI_LOCAL="$worker_values" YUMI_DIST="$worker_dist" "$root/scripts/build.sh"
 else
   printf 'FAIL: build with features.codex_worker=true failed (size cap?)\n'; status=1
 fi
+
+# The independent bot switch never changes the content of the standalone block.
+for d in "$out" "$legacy_dist" "$worker_dist"; do
+  cmp -s "$out/orca/yumi-persona.md" "$d/orca/yumi-persona.md" || fail "Orca persona varies with values"
+  for f in "${review_files[@]}"; do
+    for phrase in 'A dispatched worker' 'recursive sub-dispatch' 'SOUL.md' 'MEMORY.md'; do
+      grep -qF "$phrase" "$d/$f" || fail "$f lacks the worker/bot rule: $phrase"
+    done
+  done
+  for f in "$d/antigravity/GEMINI.md" "$d"/antigravity/rules/*.md; do
+    [ "$(wc -c < "$f")" -le 24000 ] || fail "$f is over the Antigravity byte cap"
+  done
+done
+for f in claude/CLAUDE.md codex/AGENTS.md antigravity/GEMINI.md; do
+  for d in "$out" "$legacy_dist"; do
+    grep -qx '# Yumi' "$d/$f" || fail "$f lost its default persona header"
+    python3 -I -c 'import pathlib, sys; assert pathlib.Path(sys.argv[1]).read_bytes() in pathlib.Path(sys.argv[2]).read_bytes()' \
+      "$out/orca/yumi-persona.md" "$d/$f" || fail "$f lacks the shared persona block"
+  done
+  for phrase in '# Engineering Guidelines' "Safety > Truth > User's goal > Clarity" 'If ambiguity would materially change' '繁體中文（台灣）' 'bank `team`'; do
+    grep -qF "$phrase" "$worker_dist/$f" || fail "$f lacks neutral core rule: $phrase"
+  done
+done
+if grep -Ei 'Princess Syndrome|公主病|網美|北鼻|Baby|yumi-persona|Safe private direct chat|Optional Deep Persona|^# Yumi$' \
+    "$worker_dist/claude/CLAUDE.md" "$worker_dist/codex/AGENTS.md" "$worker_dist/antigravity/GEMINI.md" "$worker_dist"/antigravity/rules/*.md; then
+  fail "neutral prompts contain persona content"
+fi
+pass "persona, legacy defaults, neutral prompts, worker guard and Antigravity caps match across platforms"
+
+# Ensure the size limit still fails the build itself if a shared section grows.
+fixture=$out/oversize
+mkdir -p "$fixture"
+cp -R "$root/scripts" "$root/platforms" "$root/src" "$fixture/"
+head -c 24001 /dev/zero | tr '\0' x >> "$fixture/src/prompt/partials/persona.md"
+if YUMI_LOCAL="$root/local.example.yaml" YUMI_DIST="$fixture/dist" "$fixture/scripts/build.sh" >"$fixture/log" 2>&1; then
+  fail "build accepted an oversized Antigravity rule"
+fi
+grep -q 'note: .*AGENTS.md is .*project_doc_max_bytes' "$fixture/log" || fail "Codex size advisory missing"
+grep -q 'GEMINI.md is .*Antigravity truncates rule files at 24000' "$fixture/log" || fail "Antigravity size error missing"
+pass "oversized shared content emits a Codex advisory and fails the Antigravity build"
 
 [ "$status" -eq 0 ] && pass "example build is generic, fully rendered, and structurally valid"
 exit "$status"

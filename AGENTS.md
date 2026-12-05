@@ -1,6 +1,12 @@
 # Repository maintenance
 
-Edit `src/prompt/` and `src/agents/`; `make build` renders ignored `dist/`. Keep live settings, credentials and personal values outside tracked files.
+Edit `src/prompt/`, `src/agents/`, and `src/orca/`; `make build` renders ignored `dist/`. Keep live settings, credentials and personal values outside tracked files.
+
+Keep neutral engineering and authorization rules in the shared global prompts. The sole persona source is `src/prompt/partials/persona.md`. Global prompts include it when `features.global_persona` is true or absent. The Orca template renders it independently of local values. Keep the configurable Hindsight bank separate from identity.
+
+`features.orca_yumi_bot` defaults to false. When enabled, install validates a single ordered pair of persona markers in `$ORCA_HOME/bots/yumi/SOUL.md` before applying any changes. Preserve every byte outside the block. Doctor checks the block against a fresh render. Rollback and restore recover the whole original file from the transaction or its backup. Exercise this path with an isolated `ORCA_HOME`, including malformed input and a failure after the bot update.
+
+Place worker and bot precedence before coordinator delegation defaults. Dispatched workers execute their package directly. Orca bots route to project worktrees according to their own policy and scoped authorization.
 
 Before skills changes, read [installation](README.md#skills-installation) and [maintenance](README.md#maintenance). Native `skills@1.7.6` owns mutations: frozen project restore uses copy mode; shared globals use real `~/.agents/skills/` directories and exact Claude per-skill links. Preserve the Claude-only `qmd` copy and unmanaged skills. `handoff` is a normal shared skill installed by the skills CLI. Do not recreate `~/.codex/skills/qmd` or the removed `clawhub` skill. Doctor must reject fallback copies, wrong links and hash drift. A lock entry is either a github pin or a `https://clawhub.ai/<owner>/skills/<name>` well-known page whose digest is pinned; anything else is rejected.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the rendered prompts, rules, and agents into the Claude Code, Codex, and
-# Antigravity CLI homes.
+# Antigravity CLI homes, and optionally the marked Orca Yumi bot persona.
 # Skills are managed separately by the native skills CLI.
 #
 #   install.sh [--dry-run] [--allow-ephemeral] [--require-local]
@@ -9,7 +9,7 @@
 #                     (the generic public defaults) instead of your local.yaml
 #
 # Environment: CLAUDE_HOME, CODEX_HOME, ANTIGRAVITY_HOME (install targets; the
-# last is the .gemini directory), YUMI_DIST (rendered files), YUMI_BACKUP_DIR
+# third is the .gemini directory), ORCA_HOME (default ~/.orca), YUMI_DIST (rendered files), YUMI_BACKUP_DIR
 # (default ~/.yumi-backup), YUMI_EPHEMERAL_GLOB.
 #
 # Only prompt, rule, and agent paths named by dist/ are touched. Before anything is
@@ -41,8 +41,9 @@ dist=${YUMI_DIST:-$root/dist}
 chome=$(claude_home)
 xhome=$(codex_home)
 ahome=$(antigravity_config)
+ohome=$(orca_home)
 ephemeral_glob=${YUMI_EPHEMERAL_GLOB:-*/orca/workspaces/*}
-backup_root=${YUMI_BACKUP_DIR:-$HOME/.yumi-backup}/install-$(date +%Y%m%d-%H%M%S)
+backup_root=${YUMI_BACKUP_DIR:-$HOME/.yumi-backup}/install-$(date +%Y%m%d-%H%M%S)-$$
 need gomplate cmp sha256sum
 
 # Prompt installation is explicit even when this checkout is temporary.
@@ -57,6 +58,7 @@ esac
 scratch=$(mktemp -d)
 applied=()        # one record per item touched in phase 2: "<target><FS><aside or empty>"
 install_done=0
+soul_stage=
 
 rollback() {
   [ "$install_done" -eq 0 ] && [ "${#applied[@]}" -gt 0 ] || return 0
@@ -64,15 +66,23 @@ rollback() {
   local i d o
   for ((i = ${#applied[@]} - 1; i >= 0; i--)); do
     IFS=$YUMI_FS read -r d o <<<"${applied[i]}"
-    # Only remove what this run created: a path strictly inside one of the three homes.
-    case $d in "$chome"/?*|"$xhome"/?*|"$ahome"/?*) ;; *) log "install: not removing unexpected path '$d' during rollback"; continue ;; esac
+    # Only remove what this run created: a path strictly inside one of the install homes.
+    case $d in "$chome"/?*|"$xhome"/?*|"$ahome"/?*|"$ohome"/?*) ;; *) log "install: not removing unexpected path '$d' during rollback"; continue ;; esac
     case ${d##*/} in .|..) continue ;; esac
+    if [ -n "$soul_stage" ] && [ "$o" = "$soul_stage/original" ]; then
+      mv -f -- "$o" "$d" || log "could not restore $d; the original is in $backup_root"
+      continue
+    fi
     rm -rf -- "$d" "$d.yumi-new" 2>/dev/null || true
     if [ -n "$o" ] && { [ -e "$o" ] || [ -L "$o" ]; }; then mv -- "$o" "$d" 2>/dev/null || log "could not restore $d; the original is at $o and in $backup_root"; fi
   done
   log "install: rolled back; backups of the originals are in $backup_root"
 }
-cleanup() { rollback; rm -rf -- "$scratch"; }
+cleanup() {
+  rollback
+  [ -z "$soul_stage" ] || rm -rf -- "$soul_stage"
+  rm -rf -- "$scratch"
+}
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -99,7 +109,7 @@ fi
 # since the build are all refused.
 YUMI_LOCAL=$vpath YUMI_DIST=$scratch/fresh "$root/scripts/build.sh" >/dev/null 2>&1 \
   || die "cannot re-render from $vpath to check dist/"
-if ! diff -rq -x .values "$scratch/fresh" "$dist" >/dev/null 2>&1; then
+if ! diff -rq "$scratch/fresh" "$dist" >/dev/null 2>&1; then
   die "dist/ is not a fresh render of $vpath (it was edited, or the values changed since the build); run 'make build'"
 fi
 
@@ -112,6 +122,17 @@ plan_copy() { # plan_copy <src> <dst> <label>
   if [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$1" "$2"; then unchanged=$((unchanged + 1))
   else actions+=("$1$YUMI_FS$2$YUMI_FS$3"); fi
 }
+# Validate the bot's document during planning, before any backups or writes.
+bot_enabled=$(orca_bot_enabled "$vpath")
+if [ "$bot_enabled" = true ]; then
+  soul=$(orca_yumi_soul)
+  [ -f "$soul" ] && [ ! -L "$soul" ] || die "expected an existing regular file at $soul"
+  cp -p -- "$soul" "$scratch/soul-original"
+  orca_persona_block "$scratch/soul-original" "$dist/orca/yumi-persona.md" "$scratch/soul" \
+    || die "invalid persona markers in $soul"
+  plan_copy "$scratch/soul" "$soul" "orca/yumi/SOUL.md"
+fi
+
 # Prompts, rules, and agents.
 plan_copy "$dist/claude/CLAUDE.md" "$chome/CLAUDE.md" "claude/CLAUDE.md"
 plan_copy "$dist/codex/AGENTS.md" "$xhome/AGENTS.md" "codex/AGENTS.md"
@@ -164,7 +185,18 @@ for a in "${actions[@]}"; do
   IFS=$YUMI_FS read -r src dst label <<<"$a"
   mkdir -p "$(dirname "$dst")"
   aside=""
-  if [ -e "$dst" ] || [ -L "$dst" ]; then
+  if [ "$label" = orca/yumi/SOUL.md ]; then
+    # Keep the live file visible until rename and retain its mode on replacement.
+    soul_stage=$(mktemp -d "$(dirname "$dst")/.yumi-install.XXXXXXXX")
+    cp -p -- "$src" "$soul_stage/new"
+    if [ ! -f "$dst" ] || [ -L "$dst" ] || ! cmp -s "$scratch/soul-original" "$dst"; then
+      die "$dst changed during install"
+    fi
+    cp -p -- "$dst" "$soul_stage/original"
+    applied+=("$dst$YUMI_FS$soul_stage/original")
+    mv -f -- "$soul_stage/new" "$dst" || die "installing $dst failed"
+    continue
+  elif [ -e "$dst" ] || [ -L "$dst" ]; then
     aside=$dst.yumi-old.$$
     mv -- "$dst" "$aside" || die "cannot move $dst aside; nothing further was changed"
   fi
