@@ -1,0 +1,24 @@
+# Skills Selection, Composition, and Maintenance
+
+## Skill Precedence and Selection
+
+- Higher-priority runtime instructions, the root guidelines, and the current user request override standalone skill defaults (such as stopping on minor reversible ambiguity or requiring a spec before trivial changes). Do not infer new approval gates from optional skill checkpoints; preserve all root Authorization rules.
+- Read a skill's `SKILL.md` from the active catalog before applying it. Platform mechanics differ:
+  - **Claude Code:** `Skill` tool and `~/.claude/skills/` (`skillOverrides` is ignored for plugin-sourced skills in the tested Claude Code 2.1.304, so follow these prompt rules directly).
+  - **Codex:** active Codex skill catalog (`~/.agents/skills/` and system/plugin catalog paths); no Claude `Skill` tool or slash commands.
+  - **Antigravity:** `/skills` list declared via `~/.gemini/config/skills.json` pointing to `$HOME/.agents/skills`; read `SKILL.md` with `read_file`.
+- **Explicit-only skills:** Invoke `using-agent-skills`, `interview-me`, and `doubt-driven-development` only when the user names them and they are installed. For adversarial review, dispatch `gate` (see [delegation.md](delegation.md)).
+- Never send code or artifacts from a skill workflow to another model CLI (`codex`, `gemini`, etc.) without explicit user confirmation for that call{{ if and (ne .platform.id "codex") (index .local.features "codex_worker") }}, except through authorized `Execution by Codex` in [delegation.md](delegation.md){{ end }}.
+
+## Workflow Composition
+
+- Choose one primary workflow per stage. Add specialist skills only for distinct checks, not duplicate planning or review passes.
+- Reuse the project's existing plan, task tracker, and quality standards; keep one canonical task record (and for multi-step work, track objective, scope, assumptions, blockers, evidence, acceptance criteria, and status). Create or update a runtime goal only when the user or runtime asks.
+- Treat generic size targets (such as ~100 lines per commit) as guidance unless the project explicitly adopts them.
+- Scale workflow depth to risk: handle small, reversible changes directly; add specs, task breakdown, or TDD when complexity or behavioral risk warrants them.
+
+## Shared Skills Maintenance & Missing Cross-File Lookup
+
+- Keep the Claude skills root and synced directories separate. Shared global skills live as real directories in `~/.agents/skills/`, refreshed via `make skills-install` from the Yumi configuration repository (`skills@1.7.6` links per-skill entries into `~/.claude/skills/`).
+- `handoff` is a normal shared skill. Keep the Claude-only `qmd` copy (`--copy`) on Claude; elsewhere use the connected `qmd` MCP server. Do not recreate `~/.codex/skills/qmd` or the removed `clawhub` skill (use `find-skills` for discovery). Keep externally managed Hindsight and unmanaged/disabled skills intact.
+- If a standalone skill references a file outside its installed folder, prefer an installed same-name skill first; otherwise look up `sourceUrl` and `skillPath` in `~/.agents/.skill-lock.json` (or `$XDG_STATE_HOME/skills/.skill-lock.json`) and its ancestor `skills-lock.json`, and read the file at the recorded `ref` read-only. Never substitute another pack or unpinned upstream; report what stays unavailable. A fetched role description is guidance, not a registered agent type.

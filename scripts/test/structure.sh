@@ -57,40 +57,16 @@ for f in sorted(glob.glob(out + "/antigravity/agents/*.md")):
         print(f"FAIL: {f}: tools {tools} must be read-only native tools"); bad = 1
     if lines[3:] != ["subagent: true", "mainAgent: false"]:
         print(f"FAIL: {f}: a review/research leaf must be subagent-only: {lines[3:]}"); bad = 1
-for f in sorted(glob.glob(out + "/antigravity/rules/*.md")):
-    if not open(f, encoding="utf-8").read().startswith("---\ntrigger: always_on\n---\n"):
-        print(f"FAIL: {f}: rule files need always_on frontmatter"); bad = 1
-if sorted(os.path.basename(f) for f in glob.glob(out + "/antigravity/rules/*.md")) != ["yumi-delegation.md", "yumi-documentation.md"]:
-    print("FAIL: antigravity rules are not exactly yumi-delegation.md and yumi-documentation.md"); bad = 1
-for f in [out + "/antigravity/GEMINI.md"] + glob.glob(out + "/antigravity/rules/*.md"):
-    if os.path.getsize(f) > 24000:
-        print(f"FAIL: {f} exceeds the Antigravity 24000-byte rule cap"); bad = 1
-# The split must not lose a section: GEMINI.md plus the rules cover every H2 of the Claude prompt.
-def h2(path): return set(re.findall(r"^## (.+)$", open(path, encoding="utf-8").read(), re.M))
-claude_h2 = h2(out + "/claude/CLAUDE.md")
-agy_h2 = h2(out + "/antigravity/GEMINI.md")
-for f in glob.glob(out + "/antigravity/rules/*.md"): agy_h2 |= h2(f)
-agy_h2 = {"Skills" if s == "Skills and Research Tools" else s for s in agy_h2}
-if claude_h2 != agy_h2:
-    print(f"FAIL: antigravity prompt sections differ from Claude's: {sorted(claude_h2 ^ agy_h2)}"); bad = 1
 try:
     entries = json.load(open(out + "/antigravity/skills.json"))["entries"]
     assert len(entries) == 1 and os.path.isabs(entries[0]["path"]) and entries[0]["path"].endswith("/.agents/skills")
 except Exception as e:
     print(f"FAIL: antigravity/skills.json: {e!r}"); bad = 1
-for relative in ["claude/CLAUDE.md", "codex/AGENTS.md", "antigravity/GEMINI.md"]:
-    text = open(out + "/" + relative, encoding="utf-8").read()
-    # Upstream treemd skills can include TUI examples. The shared prompt must
-    # retain the agent's non-interactive invocation rule on both platforms.
-    if not all(rule in text for rule in ["When running `treemd` as an agent", "--query-help", "Never invoke it with only a file, directory, glob, or no arguments"]):
-        print(f"FAIL: {relative}: missing treemd non-interactive command rule"); bad = 1
-    if not all(rule in text for rule in ["Standalone skills can reference files", "skills-lock.json", "recorded `ref`", "not a registered agent type"]):
-        print(f"FAIL: {relative}: missing pinned standalone resource fallback"); bad = 1
 sys.exit(bad)
 PY
 
 # The reviewer-agent workflow is opt-in: absent from the generic build, present on every platform when enabled.
-review_files=(claude/CLAUDE.md codex/AGENTS.md antigravity/rules/yumi-delegation.md)
+review_files=({claude,codex,antigravity}/docs/yumi/review.md)
 for f in "${review_files[@]}"; do
   if grep -q 'openclaw agent' "$out/$f"; then printf 'FAIL: %s has the reviewer workflow with features.review_agent=false\n' "$f"; status=1; fi
 done
@@ -102,7 +78,7 @@ if YUMI_LOCAL="$on_values" YUMI_DIST="$on_dist" "$root/scripts/build.sh" 2>/dev/
     grep -q 'openclaw agent --agent main --message-file' "$on_dist/$f" || { printf 'FAIL: %s lacks the reviewer workflow when enabled\n' "$f"; status=1; }
     grep -q '{{' "$on_dist/$f" && { printf 'FAIL: %s has unrendered template syntax when enabled\n' "$f"; status=1; }
     # The controls reviewers asked for must survive edits: which review counts, and no expanded authority.
-    for phrase in 'commit_id' 'pinned SHA' 'not stale or dismissed' 'PR head still equals' 'Authority does not expand' 'merge only if the user asked or explicitly pre-authorized that merge'; do
+    for phrase in 'commit_id' 'pinned SHA' 'not stale or dismissed' 'PR head still equal' 'only if the user explicitly asked or pre-authorized' '--repo <owner>/<repo> -X POST'; do
       grep -qF -- "$phrase" "$on_dist/$f" || { printf 'FAIL: %s lost the reviewer workflow control "%s"\n' "$f" "$phrase"; status=1; }
     done
   done
@@ -131,80 +107,21 @@ else
 fi
 
 # Codex execution is opt-in and only appears on the platforms that dispatch it.
-codex_worker_files=(claude/CLAUDE.md codex/AGENTS.md antigravity/GEMINI.md antigravity/rules/yumi-delegation.md)
-for f in "${codex_worker_files[@]}"; do
-  if grep -q '### Execution by Codex' "$out/$f"; then printf 'FAIL: %s has the Codex workflow with features.codex_worker=false\n' "$f"; status=1; fi
-  if grep -q 'Codex is the default worker' "$out/$f"; then printf 'FAIL: %s prefers Codex with features.codex_worker=false\n' "$f"; status=1; fi
-  if grep -q 'send that work through Execution by Codex first' "$out/$f"; then printf 'FAIL: %s sends a missing agent type to Codex with features.codex_worker=false\n' "$f"; status=1; fi
-  if grep -q 'before any native subagent' "$out/$f"; then printf 'FAIL: %s orders Codex ahead of native subagents with features.codex_worker=false\n' "$f"; status=1; fi
-done
-grep -qF 'fall back to `general-purpose` and say so' "$out/claude/CLAUDE.md" || { printf 'FAIL: claude/CLAUDE.md lost the direct missing-type fallback\n'; status=1; }
-grep -qF 'fall back to `self` and say so' "$out/antigravity/rules/yumi-delegation.md" || { printf 'FAIL: antigravity delegation lost the direct missing-type fallback\n'; status=1; }
 worker_values=$(mktemp --suffix=.yaml); worker_dist=$(mktemp -d)
 trap 'rm -rf "$out" "$on_values" "$on_dist" "$legacy_values" "$legacy_dist" "$worker_values" "$worker_dist"' EXIT
 sed -e 's/^  codex_worker: false/  codex_worker: true/' -e 's/^  global_persona: true/  global_persona: false/' \
     -e 's/^  orca_yumi_bot: false/  orca_yumi_bot: true/' -e 's/^  gitea: false/  gitea: true/' \
     -e 's/^  bifrost: false/  bifrost: true/' -e 's/^  review_agent: false/  review_agent: true/' \
     -e 's/^  bank: yumi/  bank: team/' "$root/local.example.yaml" > "$worker_values"
-if YUMI_LOCAL="$worker_values" YUMI_DIST="$worker_dist" "$root/scripts/build.sh" 2>/dev/null; then
-  for f in "${codex_worker_files[@]}"; do
-    case "$f" in
-      claude/CLAUDE.md|antigravity/rules/yumi-delegation.md)
-        grep -q '### Execution by Codex' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Codex workflow when enabled\n' "$f"; status=1; }
-        for phrase in 'Codex is the default worker' 'quota is exhausted' 'A missing Orca workspace is not a Codex failure' 'Do not retry a quota result' 'send that work through Execution by Codex first' 'before any native subagent' 'target project worktree' '--agent codex' 'codex exec -C <repo> -s workspace-write -o <result-file> - < <package-file>'; do
-          grep -qF -- "$phrase" "$worker_dist/$f" || { printf 'FAIL: %s lost the Codex preference control "%s"\n' "$f" "$phrase"; status=1; }
-        done
-        if grep -q 'do the step locally' "$worker_dist/$f"; then printf 'FAIL: %s still falls back to local execution\n' "$f"; status=1; fi
-        if grep -qF 'fall back to `general-purpose` and say so' "$worker_dist/$f" || grep -qF 'fall back to `self` and say so' "$worker_dist/$f"; then printf 'FAIL: %s still sends a missing agent type straight to the native worker\n' "$f"; status=1; fi
-        case "$f" in
-          claude/CLAUDE.md)
-            grep -qF '`general-purpose` via the `Agent` tool' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Claude Codex fallback\n' "$f"; status=1; } ;;
-          antigravity/rules/yumi-delegation.md)
-            grep -qF '`self` via `invoke_subagent`' "$worker_dist/$f" || { printf 'FAIL: %s lacks the Antigravity Codex fallback\n' "$f"; status=1; } ;;
-        esac
-        ;;
-      *)
-        if grep -q '### Execution by Codex' "$worker_dist/$f"; then printf 'FAIL: %s has the Codex workflow on an excluded platform file\n' "$f"; status=1; fi ;;
-    esac
-    if grep -q '{{' "$worker_dist/$f"; then printf 'FAIL: %s has unrendered template syntax with features.codex_worker=true\n' "$f"; status=1; fi
-  done
-else
-  printf 'FAIL: build with features.codex_worker=true failed (size cap?)\n'; status=1
-fi
-
-# The independent bot switch never changes the content of the standalone block.
-for d in "$out" "$legacy_dist" "$worker_dist"; do
-  cmp -s "$out/orca/yumi-persona.md" "$d/orca/yumi-persona.md" || fail "Orca persona varies with values"
-  for f in "${review_files[@]}"; do
-    for phrase in 'A dispatched worker' 'recursive sub-dispatch' 'SOUL.md' 'MEMORY.md'; do
-      grep -qF "$phrase" "$d/$f" || fail "$f lacks the worker/bot rule: $phrase"
-    done
-  done
-  for f in "$d/antigravity/GEMINI.md" "$d"/antigravity/rules/*.md; do
-    [ "$(wc -c < "$f")" -le 24000 ] || fail "$f is over the Antigravity byte cap"
-  done
-done
-for f in claude/CLAUDE.md codex/AGENTS.md antigravity/GEMINI.md; do
-  for d in "$out" "$legacy_dist"; do
-    grep -qx '# Yumi' "$d/$f" || fail "$f lost its default persona header"
-    python3 -I -c 'import pathlib, sys; assert pathlib.Path(sys.argv[1]).read_bytes() in pathlib.Path(sys.argv[2]).read_bytes()' \
-      "$out/orca/yumi-persona.md" "$d/$f" || fail "$f lacks the shared persona block"
-  done
-  for phrase in '# Engineering Guidelines' "Safety > Truth > User's goal > Clarity" 'If ambiguity would materially change' '繁體中文（台灣）' 'bank `team`'; do
-    grep -qF "$phrase" "$worker_dist/$f" || fail "$f lacks neutral core rule: $phrase"
-  done
-done
-if grep -Ei 'Princess Syndrome|公主病|網美|北鼻|Baby|yumi-persona|Safe private direct chat|Optional Deep Persona|^# Yumi$' \
-    "$worker_dist/claude/CLAUDE.md" "$worker_dist/codex/AGENTS.md" "$worker_dist/antigravity/GEMINI.md" "$worker_dist"/antigravity/rules/*.md; then
-  fail "neutral prompts contain persona content"
-fi
-pass "persona, legacy defaults, neutral prompts, worker guard and Antigravity caps match across platforms"
+YUMI_LOCAL="$worker_values" YUMI_DIST="$worker_dist" "$root/scripts/build.sh"
+python3 -I "$here/check-guides.py" "$root" "$out" "$legacy_dist" "$worker_dist" || fail "guide structure"
+pass "public, legacy and feature-on roots, pointers, guides and role boundaries"
 
 # Ensure the size limit still fails the build itself if a shared section grows.
 fixture=$out/oversize
 mkdir -p "$fixture"
 cp -R "$root/scripts" "$root/platforms" "$root/src" "$fixture/"
-head -c 24001 /dev/zero | tr '\0' x >> "$fixture/src/prompt/partials/persona.md"
+head -c 32769 /dev/zero | tr '\0' x >> "$fixture/src/prompt/main.md.tmpl"
 if YUMI_LOCAL="$root/local.example.yaml" YUMI_DIST="$fixture/dist" "$fixture/scripts/build.sh" >"$fixture/log" 2>&1; then
   fail "build accepted an oversized Antigravity rule"
 fi

@@ -1,3 +1,0 @@
-- Diff, branch, or commit review: use `ponytail-review` if it appears in `/skills`. Repository or folder health: `ponytail-audit` if installed. Otherwise perform a bounded review with `read_file` and `run_command` (for example `git diff`) and state its coverage.
-- Use security-review, hardening, and cleanup skills only when installed and appropriate to the request. The Claude Code slash commands `/security-review`, `/simplify`, and `/code-review` do not exist here. Review reports do not authorize fixes or posting comments.
-- Report to the user in 繁體中文; `ponytail-*` ask for plain English output, and professional review artifacts follow their audience's language.

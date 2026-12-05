@@ -23,13 +23,13 @@
 
 本專案是 **Yumi** 這套 AI Agent 設定的**唯一來源**，同時支援 [Claude Code](https://claude.com/claude-code)、[Codex](https://developers.openai.com/codex) 與 [Antigravity CLI](https://antigravity.google/docs/cli)（`agy`）：主提示（`CLAUDE.md`／`AGENTS.md`／`GEMINI.md`）與子代理（`gate`、`librarian`）只維護一份，由腳本渲染並安裝到 `~/.claude`、`~/.codex` 與 `~/.gemini/config`；技能（skills）則交由 [vercel-labs/skills](https://github.com/vercel-labs/skills) 原生 CLI 管理。各平台共用的技能在 `~/.agents/skills/` 存一份實體內容，Codex 直接讀取，Claude Code 透過個別技能的 symlink 讀取，Antigravity CLI 則靠安裝的 `skills.json` 宣告該目錄。
 
-三個平台共用安全、授權、工程判斷、繁體中文（台灣）與委派規則。Yumi 的稱呼、說話方式與角色扮演指引集中在 `src/prompt/partials/persona.md`。獨立使用 CLI 時，全域提示預設包含這層人設；在 Orca 多 Bot 環境，可以讓全域提示維持中立，只把角色內容同步到 Yumi Bot。其他 Bot 就能沿用工程規則，同時保留自己的口吻與分工。
+三個平台共用安全、授權、工程判斷、繁體中文（台灣）與委派規則。Yumi 的稱呼、說話方式與角色扮演指引集中在 `src/prompt/partials/persona.md`。獨立使用 CLI 時，全域提示預設在私密對話或角色文案時引導代理讀取這層人設；在 Orca 多 Bot 環境，可以讓全域提示維持中立，只把角色內容同步到 Yumi Bot。其他 Bot 就能沿用工程規則，同時保留自己的口吻與分工。
 
 個人值（主機、帳號、記憶服務位址、是否使用 bifrost、是否啟用審查代理流程）不在 repo 內：它們放在被忽略的 `local.yaml`，缺少時退回 `local.example.yaml` 的通用預設，所以任何人 clone 後都能直接 build。
 
-`features.review_agent` 開啟時（需同時開 `features.gitea`），共用的委派段（`src/prompt/partials/delegation.md`）會多一節「Review by <name>」，三個平台同步：開 PR、用 API 指定 reviewer、**再用 `openclaw agent` 實際請審查代理看**、在有上限的背景等待中只採計該審查者針對固定 commit、且 PR 目前 head 仍是該 commit 的決議，之後的修正、推送、回覆與合併都不擴權：只在你的請求與既有授權涵蓋時才做。審查者名稱、Gitea 帳號與 `openclaw` agent id 寫在 `local.yaml` 的 `review_agent`，開啟時三個欄位都必填（空值會讓 build 失敗），審查者的 Gitea 帳號也會納入 `make hygiene` 的個人值掃描；預設關閉，公開版不含這一節。
+`features.review_agent` 開啟時（需同時開 `features.gitea`），審查指南（`src/prompt/references/review.md.tmpl`）會多一節「Review by <name>」，三個平台同步：讀取 PR（明確要求時可在已授權分支建立）、用 API 指定 reviewer、**再用 `openclaw agent` 實際請審查代理看**、在有上限的背景等待中只採計該審查者針對固定 commit、且 PR 目前 head 仍是該 commit 的決議，明確請求該代理審查即涵蓋本輪指派與通知；之後的修正、推送、回覆與合併都不擴權：只在你的請求與既有授權涵蓋時才做。審查者名稱、Gitea 帳號與 `openclaw` agent id 寫在 `local.yaml` 的 `review_agent`，開啟時三個欄位都必填（空值會讓 build 失敗），審查者的 Gitea 帳號也會納入 `make hygiene` 的個人值掃描；預設關閉，公開版不含這一節。
 
-`features.codex_worker` 開啟時，委派段會多一節「Execution by Codex」，只在 Claude Code 與 Antigravity 渲染，Codex 本身不包含。改檔與原本會交給一般工人（Claude 的 `general-purpose`、Antigravity 的 `self`）的工作，預設改派 Codex：在 Orca 依 `orchestration` 選擇目標專案 worktree 與 Bot 指定的代理，未指定時用 `--agent codex`；獨立 CLI 則用 `codex exec` 搭配 `workspace-write` sandbox。程式搜尋、`gate` 審查與 `librarian` 研究仍走各平台原生子代理。Codex 回傳錯誤，或輸出顯示 usage limit、rate limit、額度用盡時，才把同一份派工包退回那個原生一般工人，並說明走了哪一條；額度用盡不重試。沒有 Orca workspace 不算 Codex 失敗。協調者保留規劃、審查與驗收，Codex 只編輯檔案，不做 commit 或 push；預設關閉，公開版不含這一節。
+`features.codex_worker` 開啟時，委派段會多一節「Execution by Codex」，只在 Claude Code 與 Antigravity 渲染，Codex 本身不包含。改檔與原本會交給一般工人（Claude 的 `general-purpose`、Antigravity 的 `self`）的工作，預設改派 Codex：在 Orca 依 `orchestration` 選擇目標專案 worktree 與 Bot 指定的代理，未指定時用 `--agent codex`；獨立 CLI 則用 `codex exec` 搭配 `workspace-write` sandbox。程式搜尋、`gate` 審查與 `librarian` 研究仍走各平台原生子代理。Codex 回傳錯誤，或輸出顯示 usage limit、rate limit、額度用盡時，才把同一份派工包退回那個原生一般工人，並說明走了哪一條；額度用盡不重試。缺席的專家也先經此流程，派工包須在 `MUST NOT DO` 明列原角色的唯讀與工具限制，退回原生 worker 時沿用同一份限制。協調者派工規格有缺漏時，可於原目錄、原模型修正重派一次，與額度／錯誤 fallback 分別計算。沒有 Orca workspace 不算 Codex 失敗。協調者保留規劃、審查與驗收，Codex 只編輯檔案，不做 commit 或 push；預設關閉，公開版不含這一節。
 
 ---
 
@@ -99,7 +99,7 @@
 ├── local.example.yaml        # 個人值的通用預設；複製成 local.yaml 後填入自己的值
 ├── platforms/                # claude.yaml、codex.yaml、antigravity.yaml：平台描述
 ├── src/
-│   ├── prompt/               # 主提示：main.md.tmpl（共用核心）+ partials/（各平台差異段落）+ rule-*.md.tmpl（Antigravity 規則檔）
+│   ├── prompt/               # 主提示：main.md.tmpl（共用核心）+ references/（任務指南）+ partials/（平台差異與共用人設）
 │   ├── orca/                 # 引用共用 persona partial，渲染 Yumi Bot 的區塊內容
 │   ├── agents/               # gate、librarian：body.md.tmpl + partials/ + meta.yaml + 三個平台的外框
 │   ├── antigravity/          # skills.json.tmpl：宣告 Antigravity 要掃描的共用 skills 目錄
@@ -116,7 +116,8 @@
 
 | 內容 | Claude Code | Codex | Antigravity CLI | 方式 |
 | :-- | :-- | :-- | :-- | :-- |
-| 主提示 | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | `~/.gemini/config/GEMINI.md` + `rules/yumi-delegation.md`、`rules/yumi-documentation.md` | 複製渲染結果 |
+| 主提示 | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | `~/.gemini/config/GEMINI.md` | 複製渲染結果 |
+| 任務指南 | `~/.claude/docs/yumi/` | `~/.codex/docs/yumi/` | `~/.gemini/config/docs/yumi/` | 根提示中的 Markdown 連結依任務讀取 |
 | 子代理 | `~/.claude/agents/*.md` | `~/.codex/agents/*.toml` | `~/.gemini/config/agents/*.md` | 複製渲染結果 |
 | 共用 skills（70 項） | `~/.claude/skills/<name>` → `~/.agents/skills/<name>` | 直接讀取 `~/.agents/skills/<name>` 實體目錄 | 由 `~/.gemini/config/skills.json` 宣告 `~/.agents/skills` | 原生 CLI 全域安裝，採預設 symlink 模式；`skills.json` 隨提示複製 |
 | `qmd` 例外 | `~/.claude/skills/qmd` 實體副本 | 不安裝，也不重建已移除的客製版 | 不安裝 | 只對 Claude Code 使用原生 CLI `--copy` |
@@ -125,7 +126,7 @@
 
 **Antigravity CLI 的特殊之處**（以 `agy` 1.5.3 實測；放置位置與欄位以 [官方文件](https://antigravity.google/docs/subagents) 為準）：
 
-- **規則檔上限 24,000 bytes**：超過會在行界被截斷，結尾的委派規則會悄悄消失。`CLAUDE.md` 渲染後約 27 KB，所以 Antigravity 版把「文件撰寫」與「委派流程」兩段拆成 `always_on` 規則檔（內容與其他平台逐字相同），`GEMINI.md` 約 18 KB。`make build` 與 `make doctor` 都會檢查上限。
+- **常駐規則與大小上限**：三個根提示保留授權、語言、風險、工具護欄與工作身分。寫文件讀 `writing.md`，查證讀 `research.md`，技能操作讀 `skills.md`，審查讀 `review.md`，記憶讀 `memory.md`，協調派工讀 `delegation.md`。啟用人設時另有 `persona.md`。例如整理 README 時只需讀寫作指南。連結使用固定的家目錄前綴，自訂平台 home 時依根提示的說明換算；Antigravity 取 `$ANTIGRAVITY_HOME/config`。`make build` 和 `make doctor` 仍檢查 GEMINI.md 的 24,000 bytes 上限。
 - **skills 要靠 `skills.json`**：`agy` 預設不掃描 `~/.agents/skills`，而原生 skills CLI 1.7.6 把 Antigravity 視為與 Codex 相同的 universal agent，全域安裝時只寫入 `~/.agents/skills`、不會建立 `~/.gemini/antigravity-cli/skills` 的連結。所以 install 會複製一份渲染出的 `skills.json`，用絕對路徑宣告 `$HOME/.agents/skills`（全域設定檔的 `~/` 不會被展開）。新增或更新 skills 後不必重裝提示。
 - **子代理**：`gate`、`librarian` 以 `subagent: true`、`mainAgent: false` 註冊，只有 `read_file`、`run_command`、`search_web` 三個原生工具，**不含** `edit_file`／`write_file`／`invoke_subagent`；這點由 runtime 強制（已實測）。但 runtime 仍會附加 `send_message`、`manage_task` 與 MCP 工具，MCP 沒有逐工具白名單，`run_command` 也不能限縮指令，所以唯讀與 Bifrost 白名單仍是提示層的約束。`tools` 寫了不存在的工具名會讓子代理卡住，測試因此只接受已驗證的原生工具名。
 - **全域規則有兩個位置**：`agy` 同時載入 `~/.gemini/GEMINI.md` 與 `~/.gemini/config/GEMINI.md`。Yumi 只裝後者；前者存在時 `make doctor` 會警告，避免兩份規則互相矛盾。
@@ -236,7 +237,7 @@ Addy 的 25 個工程技能也使用同一套原生 CLI 與 lock。2026-11-16 �
 將下列整行貼到 Claude Code、Codex 或 Antigravity CLI，讓代理帶你完成三個平台的安裝與設定；提示安裝與 skills 安裝分開執行，過程中會請你確認全域 skills 的覆寫範圍、個人值與設定檔變更：
 
 ```text
-請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、規則與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、rules、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項，確認範圍後執行 make skills-install，讓 70 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd 僅安裝 Claude 實體副本，不重建 ~/.codex/skills/qmd，也不恢復已刪除的 clawhub 技能；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；再執行 make mcp，只補上三個 agent 缺少的 codegraph、hindsight、qmd（本機 http://127.0.0.1:8181/mcp），以及 local.yaml 啟用 bifrost 時的 bifrost，不刪既有伺服器、不印出 header；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
+請依 https://github.com/wei840222/Yumi 的 README，幫我完成本機 Claude Code、Codex 與 Antigravity CLI 的 Yumi 安裝與設定：先閱讀 README 與相關腳本，在固定目錄 clone 或沿用既有 checkout，檢查並補齊必要工具（skills CLI 固定為 skills@1.7.6，Node.js 至少 22.20.0）；需要個人值時先詢問我，僅寫入被 Git 忽略的 local.yaml，否則使用公開預設；執行 build 與 install dry-run，確認提示、任務指南與子代理安裝範圍後再安裝（Antigravity 的 GEMINI.md、docs/yumi、agents 與 skills.json 位於 ~/.gemini/config）；先用 make skills-restore 還原專案技能，再檢查並備份 ~/.agents/skills 與 Claude skills 目錄的全域同名項目、既有 ~/.codex/skills 重複項，確認範圍後執行 make skills-install，讓 70 項共用技能在 ~/.agents/skills 各保留一份實體內容、Claude 以個別 symlink 讀取，qmd 僅安裝 Claude 實體副本，不重建 ~/.codex/skills/qmd，也不恢復已刪除的 clawhub 技能；保留 Claude skills 根目錄為實體目錄，不做整目錄清除；接著用 make drift P=claude、P=codex 與 P=antigravity（比對 MCP 設定）比對設定範本，保留既有設定與 hooks，不讀取或輸出憑證，只啟用本機已具備依賴的可選整合，每次修改設定檔前先取得我的同意並備份；再執行 make mcp，只補上三個 agent 缺少的 codegraph、hindsight、qmd（本機 http://127.0.0.1:8181/mcp），以及 local.yaml 啟用 bifrost 時的 bifrost，不刪既有伺服器、不印出 header；最後執行 make doctor 與 make hygiene，確認共用實體目錄、Claude 連結目標與內容雜湊，回報結果、備份位置及仍需我完成的步驟。
 ```
 
 ### 1. 取得與準備
@@ -260,11 +261,13 @@ make install ARGS=--require-local   # 套用已啟用的安裝項目；既有目
 
 `--require-local` 讓 install 在渲染結果來自通用預設（`local.example.yaml`）時拒絕：用你自己的 `local.yaml` 安裝時一律加上它，避免 `local.yaml` 不在這個 checkout 時悄悄裝上通用版本。沒有個人值的使用者可以省略。install 也會重新渲染，確認 `dist/` 與它記錄的值檔一致，被改過或過期都會拒絕。若安裝中途失敗，已套用的項目會自動倒回原狀；事後要復原整次安裝用 `make restore B=~/.yumi-backup/install-<時間>`（沒有備份的新項目會保留；restore 只回復備份內的項目）。
 
-`make install` 複製提示、規則、子代理與 Antigravity 的 `skills.json`，啟用 Orca 同步時也會更新下述區塊；`settings.json`、`config.toml`、`mcp_config.json`、憑證、history、sessions、所有 skills 與 `~/.agents` 一律不碰。請從固定路徑安裝；install 預設會拒絕暫時的 Orca worktree，測試時才以 `--allow-ephemeral` 明確略過。
+`make install` 複製提示、任務指南、子代理與 Antigravity 的 `skills.json`，啟用 Orca 同步時也會更新下述區塊；`settings.json`、`config.toml`、`mcp_config.json`、憑證、history、sessions、所有 skills 與 `~/.agents` 一律不碰。請從固定路徑安裝；install 預設會拒絕暫時的 Orca worktree，測試時才以 `--allow-ephemeral` 明確略過。
+
+從舊版升級時，安裝計畫會列出並備份兩份原本常駐的 `rules/yumi-delegation.md`、`rules/yumi-documentation.md`，再將它們移出 Antigravity。關閉全域人設也會備份並移除各平台舊的 `docs/yumi/persona.md`。遇到受管路徑為符號連結、非一般檔案或父目錄經過符號連結，安裝會在寫入前停止。其他規則與自訂文件會保留。還原時逐檔取回已備份的指南與舊規則；沒有備份的新指南仍留在原處。
 
 #### Orca 多 Bot 與全域人設
 
-兩個設定可獨立切換。舊版 `local.yaml` 缺少這些鍵時沿用公開預設，全域 CLI 會載入 Yumi 人設，安裝程序會略過 Orca。若只有 Yumi Bot 需要人設，在既有的 `features` 下設定：
+兩個設定可獨立切換。舊版 `local.yaml` 缺少這些鍵時沿用公開預設，全域 CLI 會提供 Yumi 人設指南，安裝程序會略過 Orca。若只有 Yumi Bot 需要人設，在既有的 `features` 下設定：
 
 ```yaml
 features:

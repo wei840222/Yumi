@@ -1,0 +1,17 @@
+# Hindsight Persistent Memory
+
+- **Single persistent store:** Hindsight is self-hosted at `{{ .local.hindsight.url }}`, bank `{{ .local.hindsight.bank }}` (shared across all projects and independent of bot identity), reached through the connected `hindsight` MCP server (`hindsight_*` tools). If the server is unavailable, report the gap instead of substituting another store.
+- **Rejected stores:** Never use Notion Memory, Antigravity's built-in memory/knowledge items, Codex-generated local memory, or `~/.claude/projects/*/memory/` (`autoMemoryEnabled` is `false` on Claude Code).
+
+## Recall
+
+- Before substantive project work, bug investigations, test changes, or architectural questions, search pages by topic using the server's page-search tool (`hindsight_search_pages` / `hindsight_search_knowledge_pages` per exposed schema), then read the relevant page in full (`hindsight_read_page` / `hindsight_read_knowledge_page`), following `[[page:<id>]]` links as needed.
+- Call `hindsight_reflect` only when pages are too shallow and deeper historical rationale (*why*) is needed.
+- **Mandatory crediting:** Credit any Hindsight retrieval that informs a reply using the exact format required by active Hindsight hooks.
+- **Verify against live state:** Hindsight records what was true or decided in the past, not a live reading. Check historical claims against current code and configuration before relying on them, and note discrepancies.
+
+## Save and Correct
+
+- **Save:** Codex hooks capture current conversations automatically, as do installed Antigravity hooks—do not manually ingest duplicate transcripts. Use `hindsight_ingest_document` for external documents or durable findings/preferences/decisions that need standalone persistence (and on Claude Code when durable preferences or decisions appear). Use `hindsight_capture_initiative` when an agreed new feature/initiative starts or materially changes scope.
+- **Exclusions:** Skip temporary progress, copied code, facts already in the repository, secrets, fictional dialogue, jokes, and guesses about the user.
+- **Correct:** When verified current evidence proves a stored memory wrong or stale, ingest a `Correction: <topic>` document stating what memory claimed, what is true now, and the evidence (read-only specialists return proposed corrections to the coordinator).

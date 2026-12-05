@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install.sh against a throw-away HOME: dry run, first install, idempotence,
 # backups, restore, the ephemeral-path guard, and protected skill directories.
-# Covers Claude Code, Codex, and Antigravity CLI (GEMINI.md, rules, agents, skills.json).
+# Covers Claude Code, Codex, and Antigravity CLI (GEMINI.md, guides, agents, skills.json).
 # shellcheck disable=SC2329  # the check functions are invoked indirectly through t()
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -29,6 +29,12 @@ echo "old gemini" > "$HOME/.gemini/config/GEMINI.md"
 echo '{"entries":[]}' > "$HOME/.gemini/config/skills.json"
 echo '{"mcpServers":{"keep":{"headers":{"x-bf-vk":"SECRET-AGY"}}}}' > "$HOME/.gemini/config/mcp_config.json"
 echo '{"userSettings":{"keep":"cfg"}}' > "$HOME/.gemini/config/config.json"
+
+mkdir -p "$ANTIGRAVITY_HOME/config/rules" "$CLAUDE_HOME/docs/yumi"
+for name in yumi-delegation yumi-documentation custom; do echo "$name" > "$ANTIGRAVITY_HOME/config/rules/$name.md"; done
+echo 'previous guide' > "$CLAUDE_HOME/docs/yumi/writing.md"
+echo 'user sibling' > "$CLAUDE_HOME/docs/keep.md"
+echo 'user guide' > "$CLAUDE_HOME/docs/yumi/keep.md"
 
 "$root/scripts/build.sh" >/dev/null 2>&1
 
@@ -61,7 +67,7 @@ skills_intact() { [ "$(skill_snapshot)" = "$skills_before" ]; }
 agents_home_intact() { [ "$(cat "$HOME/.agents/skills/shared/SKILL.md")" = other ]; }
 agents_installed()   { [ -f "$CLAUDE_HOME/agents/gate.md" ] && [ -f "$CODEX_HOME/agents/gate.toml" ] && [ -f "$HOME/.gemini/config/agents/gate.md" ] && [ -f "$HOME/.gemini/config/agents/librarian.md" ]; }
 agy_matches_dist()   { local f; cmp -s "$YUMI_DIST/antigravity/GEMINI.md" "$HOME/.gemini/config/GEMINI.md" && cmp -s "$YUMI_DIST/antigravity/skills.json" "$HOME/.gemini/config/skills.json" \
-                         && for f in "$YUMI_DIST"/antigravity/rules/*.md; do cmp -s "$f" "$HOME/.gemini/config/rules/$(basename "$f")" || return 1; done \
+                         && for f in "$YUMI_DIST"/antigravity/docs/yumi/*.md; do cmp -s "$f" "$HOME/.gemini/config/docs/yumi/$(basename "$f")" || return 1; done \
                          && for f in "$YUMI_DIST"/antigravity/agents/*.md; do cmp -s "$f" "$HOME/.gemini/config/agents/$(basename "$f")" || return 1; done; }
 backup_count()    { find "$tmp/backups" -mindepth 1 -maxdepth 1 -type d | wc -l; }
 
@@ -84,12 +90,17 @@ t "install succeeds" install_succeeds
 t "CLAUDE.md copied" cmp -s "$YUMI_DIST/claude/CLAUDE.md" "$CLAUDE_HOME/CLAUDE.md"
 t "AGENTS.md copied" cmp -s "$YUMI_DIST/codex/AGENTS.md" "$CODEX_HOME/AGENTS.md"
 t "agents copied" agents_installed
-t "Antigravity GEMINI.md, skills.json, rules and agents are copied" agy_matches_dist
+t "Antigravity GEMINI.md, skills.json, guides and agents are copied" agy_matches_dist
 t "Antigravity install leaves the second global ~/.gemini/GEMINI.md alone" test ! -e "$HOME/.gemini/GEMINI.md"
 t "Antigravity skills.json points at the shared skills directory" grep -qF "\"$HOME/.agents/skills\"" "$HOME/.gemini/config/skills.json"
 t "replaced prompt was backed up without touching skills" backups_exist
 t "external skill is left exactly as it was" test "$(cat "$CLAUDE_HOME/skills/hindsight-coding-agent/SKILL.md")" = "managed elsewhere"
 t "external skill is not turned into a link" test ! -L "$CLAUDE_HOME/skills/hindsight-coding-agent"
+for name in yumi-delegation yumi-documentation; do
+  t "retired $name removed" test ! -e "$ANTIGRAVITY_HOME/config/rules/$name.md"
+  t "original $name backed up" grep -Fxq "$name" "$(backup_dir)/antigravity/rules/$name.md"
+done
+t "custom rule retained" grep -Fxq custom "$ANTIGRAVITY_HOME/config/rules/custom.md"
 # 4. never-touch list.
 t "settings, config, and credentials untouched" secrets_intact
 t "synced, .system, and unlisted skills untouched" unlisted_intact
@@ -105,6 +116,13 @@ t "restore --dry-run changed nothing" test "$(snapshot)" = "$pre_restore"
 "$root/scripts/restore.sh" "$bk" >/dev/null 2>&1
 t "restore brings back the old prompt" test "$(cat "$CLAUDE_HOME/CLAUDE.md")" = "old prompt"
 t "restore brings back the old Antigravity GEMINI.md and skills.json" test "$(cat "$HOME/.gemini/config/GEMINI.md")$(cat "$HOME/.gemini/config/skills.json")" = 'old gemini{"entries":[]}'
+t "restore recovers one guide" grep -Fxq 'previous guide' "$CLAUDE_HOME/docs/yumi/writing.md"
+t "restore preserves docs siblings" grep -Fxq 'user sibling' "$CLAUDE_HOME/docs/keep.md"
+t "restore preserves unrelated guide" grep -Fxq 'user guide' "$CLAUDE_HOME/docs/yumi/keep.md"
+t "new guide without backup stays installed" test -f "$CLAUDE_HOME/docs/yumi/memory.md"
+for name in yumi-delegation yumi-documentation; do
+  t "restore recovers $name" grep -Fxq "$name" "$ANTIGRAVITY_HOME/config/rules/$name.md"
+done
 t "restore leaves skill directories untouched" skills_intact
 t "restore leaves newly installed agents in place" agents_installed
 t "restore leaves the settings and credentials alone" secrets_intact
@@ -153,4 +171,26 @@ t "an adjacent pair of markers is accepted" install_succeeds
   printf '<!-- yumi:persona:end -->suffix'
 } > "$tmp/expected"
 t "sync preserves bytes adjacent to marker tokens" cmp -s "$soul" "$tmp/expected"
+# Removing the optional guide is an ordinary, reversible install action.
+export YUMI_BACKUP_DIR=$tmp/neutral-backups
+sed -i 's/^  global_persona: true/  global_persona: false/' "$YUMI_LOCAL"
+"$root/scripts/build.sh" >/dev/null 2>&1
+cp "$CODEX_HOME/docs/yumi/persona.md" "$tmp/expected-guide"
+before=$(snapshot)
+"$root/scripts/install.sh" --allow-ephemeral --dry-run > "$tmp/plan" 2>&1
+t "dry run lists optional guide retirement" grep -Fq "retire $CODEX_HOME/docs/yumi/persona.md" "$tmp/plan"
+t "dry run leaves enabled persona in place" home_unchanged
+t "switch to neutral roots succeeds" install_succeeds
+bk=$(find "$YUMI_BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d)
+for plat in claude codex antigravity; do
+  case $plat in
+    claude) home=$CLAUDE_HOME ;;
+    codex) home=$CODEX_HOME ;;
+    antigravity) home=$ANTIGRAVITY_HOME/config ;;
+  esac
+  t "$plat disabled guide is absent" test ! -e "$home/docs/yumi/persona.md"
+  t "$plat retired guide is backed up byte-for-byte" cmp -s "$bk/$plat/docs/yumi/persona.md" "$tmp/expected-guide"
+done
+"$root/scripts/restore.sh" "$bk" > /dev/null 2>&1
+t "restore brings enabled guide and previous root back together" home_unchanged
 exit "$status"

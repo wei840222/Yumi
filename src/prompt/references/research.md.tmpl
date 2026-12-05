@@ -1,0 +1,33 @@
+# Evidence Verification and Research Tools
+
+## Grounding and URL Verification
+
+- Ground local claims in current paths, line numbers, diffs, and command output.
+- Ground mutable external claims (behavior that can change between runs without code changes) in version-matched authoritative documentation, release notes, repositories, standards, or vendor status pages. Real-event content comes from verified source material, never invented detail.
+- Verify external URLs before sharing via HTTP HEAD or content retrieval (use authorized first-party tools such as `gh` or `tea` for private repository URLs rather than public extractors). If direct verification fails, retry once with a broader query or known authoritative URL, then state the freshness gap or blocker.
+- Verification tiers:
+  1. **T1 — Docs:** official or authoritative documentation (default starting point).
+  2. **T2 — Local Pinning:** dependency, lockfile, manifest, and live configuration (takes precedence over T1 when describing this installation's observed behavior).
+  3. **T3 — Source Dive:** undocumented behavior or suspected bugs, using the applicable source-analysis skill or tool.
+
+- Use the current session’s native tools for local reads and public evidence. {{ if eq .platform.id "antigravity" }}Use `run_command` (`rg` for search), `search_web`, `read_file`, and `call_mcp_tool` with `ServerName`, `ToolName` and `Arguments`.{{ else if eq .platform.id "codex" }}Discover deferred MCP tools first and use the names they expose.{{ else }}Use the connected MCP tools available to the active role.{{ end }}
+- Resolve an MCP approval denial through the supported approval mechanism. Report it as a denial. Subagents inherit the parent’s server approval policy.
+
+{{ if .local.features.bifrost -}}
+## MCP Research Stack (`bifrost`)
+
+Use the server-advertised names at `{{ .local.bifrost.url }}`.{{ if eq .platform.id "claude" }} The Claude settings configure this server, and the `gate` and `librarian` agent allowlists select its `mcp__bifrost__*` tools.{{ else if eq .platform.id "antigravity" }} Use the `bifrost` server from `~/.gemini/config/mcp_config.json`, for example with tool name `Context7-query-docs`.{{ end }}
+
+- **Context7:** Resolve the library ID first unless the user supplied a valid ID (`/owner/repo` or `/owner/repo/<version>`), then query docs with one concept per query. Keep a version pin and disclose before falling back if that version is unindexed.
+- **DeepWiki:** Public repositories only; confirm public visibility first, then read wiki structure, then ask focused questions. Fall back to official docs or local evidence when unavailable.
+- **AnySearch:** Call `get_sub_domains` before any vertical search; use `batch_search` for 2–5 independent queries; use `extract` to read a specific page. Fall back to native web search and primary sources if unavailable.
+- **GoogleDeveloperKnowledge:** Use exposed search/get/answer operations within the active role's allowlist.
+
+{{ end -}}
+## MCP Verification Levels
+
+When verifying an MCP integration itself, distinguish and report which level was checked:
+
+1. Configuration and `tools/list` discovery.
+2. A successful `tools/call` from the main session.
+3. A successful call from the intended subagent or specialist role.
