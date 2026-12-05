@@ -12,7 +12,7 @@ root=$(cd "$here/../.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp/home
-export CLAUDE_HOME=$HOME/.claude CODEX_HOME=$HOME/.codex ANTIGRAVITY_HOME=$HOME/.gemini
+export CLAUDE_HOME=$HOME/.claude CODEX_HOME=$HOME/.codex ANTIGRAVITY_HOME=$HOME/.gemini ORCA_HOME=$tmp/home/orca-override
 export YUMI_DIST=$tmp/dist YUMI_BACKUP_DIR=$tmp/backups YUMI_LOCAL="$root/local.example.yaml"
 mkdir -p "$CLAUDE_HOME/skills/hindsight-coding-agent" "$CLAUDE_HOME/skills/analyze" "$CLAUDE_HOME/skills/synced" "$CLAUDE_HOME/skills/unrelated" \
          "$CODEX_HOME/skills/.system" "$CODEX_HOME/skills/pdf" "$HOME/.agents/skills/shared" "$HOME/.gemini/config"
@@ -118,4 +118,39 @@ count=$(backup_count)
 out=$("$root/scripts/install.sh" --allow-ephemeral 2>&1)
 t "second run reports no changes" grep -q 'no changes' <<<"$out"
 t "second run made no new backup" test "$(backup_count)" = "$count"
+t "default install leaves the Orca home absent" test ! -e "$ORCA_HOME"
+
+export YUMI_LOCAL=$tmp/bot.yaml
+sed 's/^  orca_yumi_bot: false/  orca_yumi_bot: true/' "$root/local.example.yaml" > "$YUMI_LOCAL"
+"$root/scripts/build.sh" >/dev/null 2>&1
+soul=$ORCA_HOME/bots/yumi/SOUL.md
+printf 'Old persona\n' > "$tmp/old-persona"
+write_test_soul "$soul" "$tmp/old-persona"
+chmod 600 "$soul"
+cp "$soul" "$tmp/original"
+write_test_soul "$tmp/expected" "$YUMI_DIST/orca/yumi-persona.md"
+export YUMI_BACKUP_DIR=$tmp/bot-backups
+"$root/scripts/install.sh" --allow-ephemeral --dry-run >"$tmp/plan" 2>&1
+t "dry run lists the bot file" grep -qF "$soul" "$tmp/plan"
+t "dry run preserves the entire bot file" cmp -s "$soul" "$tmp/original"
+t "dry run creates no bot backup" test ! -e "$YUMI_BACKUP_DIR"
+t "opt-in bot install succeeds" install_succeeds
+t "only the marked body changes, preserving all other bytes" cmp -s "$soul" "$tmp/expected"
+t "the bot file retains its permissions" python3 -I -c 'import os, stat, sys; assert stat.S_IMODE(os.stat(sys.argv[1]).st_mode) == 0o600' "$soul"
+bk=$(find "$YUMI_BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d)
+t "backup contains the original whole bot file" cmp -s "$bk/orca/yumi/SOUL.md" "$tmp/original"
+out=$("$root/scripts/install.sh" --allow-ephemeral 2>&1)
+t "repeat bot sync plans no changes" grep -q 'no changes' <<<"$out"
+"$root/scripts/restore.sh" "$bk" --dry-run >/dev/null 2>&1
+t "restore dry run preserves the installed bot file" cmp -s "$soul" "$tmp/expected"
+"$root/scripts/restore.sh" "$bk" >/dev/null 2>&1
+t "restore recovers the complete original bot file" cmp -s "$soul" "$tmp/original"
+printf 'prefix<!-- yumi:persona:start --><!-- yumi:persona:end -->suffix' > "$soul"
+t "an adjacent pair of markers is accepted" install_succeeds
+{
+  printf 'prefix<!-- yumi:persona:start -->\n'
+  cat "$YUMI_DIST/orca/yumi-persona.md"
+  printf '<!-- yumi:persona:end -->suffix'
+} > "$tmp/expected"
+t "sync preserves bytes adjacent to marker tokens" cmp -s "$soul" "$tmp/expected"
 exit "$status"

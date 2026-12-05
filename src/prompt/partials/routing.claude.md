@@ -1,4 +1,4 @@
-Role names below map to the runtime's actual agent types. Use the runtime name in the `Agent` tool call.
+For coordinator dispatch, role names map to the runtime's actual agent types. Use the runtime name in the `Agent` tool call.
 
 | Role | Runtime `subagent_type` | Defined in |
 | --- | --- | --- |

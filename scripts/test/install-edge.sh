@@ -10,7 +10,7 @@ root=$(cd "$here/../.." && pwd)
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex ANTIGRAVITY_HOME=$tmp/home/.gemini
+export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex ANTIGRAVITY_HOME=$tmp/home/.gemini ORCA_HOME=$tmp/home/orca-override
 export YUMI_BACKUP_DIR=$tmp/backups YUMI_EPHEMERAL_GLOB='/nonexistent/*'
 status=0
 t() { local d=$1; shift; if "$@"; then pass "$d"; else printf 'FAIL: %s\n' "$d"; status=1; fi; }
@@ -47,6 +47,11 @@ changed_after_build_refused() {
 }
 t "values edited after the build are refused" changed_after_build_refused
 cp "$tmp/other.bak" "$tmp/other.yaml"
+# Even if only install policy changes, stale renders must not enable a bot write.
+sed -i '/^features:/a\  orca_yumi_bot: true' "$tmp/other.yaml"
+if install "$tmp/dist-other" --dry-run >/dev/null 2>"$tmp/err"; then fail "accepted a stale bot opt-in"; fi
+t "changing only the bot flag requires rebuilding" grep -q 'not a fresh render' "$tmp/err"
+cp "$tmp/other.bak" "$tmp/other.yaml"
 render_edit_refused() {
   echo 'edited' >> "$tmp/dist-other/claude/CLAUDE.md"
   ! install "$tmp/dist-other" --dry-run >/dev/null 2>"$tmp/err" && grep -q 'not a fresh render' "$tmp/err"
@@ -72,13 +77,37 @@ exec "$YUMI_TEST_REAL_CP" "$@"
 CP
 chmod +x "$tmp/bin/cp"
 export YUMI_TEST_REAL_CP=$real_cp
+# A legacy install leaves the bot optional. Opt in for the failure paths.
+sed -i '/^features:/a\  orca_yumi_bot: true' "$tmp/other.yaml"
+build "$tmp/other.yaml" "$tmp/dist-other"
+soul=$ORCA_HOME/bots/yumi/SOUL.md
+mkdir -p "$(dirname "$soul")"
+start='<!-- yumi:persona:start -->'
+end='<!-- yumi:persona:end -->'
+for defect in missing neither missing-start missing-end duplicate-start duplicate-end reversed truncated; do
+  case $defect in
+    missing) rm -f "$soul" ;;
+    neither) echo "bot rules" > "$soul" ;;
+    missing-start) echo "$end" > "$soul" ;;
+    missing-end) echo "$start" > "$soul" ;;
+    duplicate-start) printf '%s\n' "$start" "$start" "$end" > "$soul" ;;
+    duplicate-end) printf '%s\n' "$start" "$end" "$end" > "$soul" ;;
+    reversed) printf '%s\n' "$end" "$start" > "$soul" ;;
+    truncated) printf '%s\n' "$start" "<!-- yumi:persona:end" > "$soul" ;;
+  esac
+  before=$(snapshot)
+  if install "$tmp/dist-other" >/dev/null 2>"$tmp/err"; then fail "accepted $defect bot file"; fi
+  t "$defect bot file is rejected before any target or backup changes" test "$(snapshot)" = "$before"
+  t "$defect bot file creates no backup" test ! -e "$YUMI_BACKUP_DIR"
+done
+write_test_soul "$soul" /dev/null
 before=$(snapshot)
 rolled_back() {
   ! PATH="$tmp/bin:$PATH" YUMI_TEST_FAIL_COPY="$CODEX_HOME/agents/gate.toml.yumi-new" install "$tmp/dist-other" >/dev/null 2>"$tmp/err"
 }
 t "a late agent copy failure makes install exit non-zero" rolled_back
 t "the failure says it rolled back" grep -q 'rolled back' "$tmp/err"
-t "rollback restores originals and removes newly installed files" test "$(snapshot)" = "$before"
+t "rollback restores the bot, other originals and removes newly installed files" test "$(snapshot)" = "$before"
 t "no temporary or aside files remain" test -z "$(find "$HOME" -name '*.yumi-*' -print -quit)"
 # The last Antigravity item fails after GEMINI.md, rules, and agents were replaced.
 rolled_back_agy() {

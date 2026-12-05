@@ -1,4 +1,4 @@
-Role names below map to native Codex agent types where supported. Use the desktop fallback above when the spawn tool has no agent-type parameter.
+For coordinator dispatch, role names map to native Codex agent types where supported. Use the desktop fallback above when the spawn tool has no agent-type parameter.
 
 | Role | Codex agent type (when exposed) | Defined in |
 | --- | --- | --- |

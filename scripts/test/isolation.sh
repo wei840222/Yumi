@@ -11,7 +11,8 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 sent=$(mktemp -d)
 trap 'rm -rf "$sent"' EXIT
-mkdir -p "$sent/claude/skills/keep" "$sent/codex" "$sent/gemini/config" "$sent/backups/old"
+mkdir -p "$sent/claude/skills/keep" "$sent/codex" "$sent/gemini/config" "$sent/backups/old" "$sent/orca/bots/yumi"
+echo "ORIGINAL BOT" > "$sent/orca/bots/yumi/SOUL.md"
 echo "ORIGINAL CLAUDE" > "$sent/claude/CLAUDE.md"
 echo "ORIGINAL SKILL" > "$sent/claude/skills/keep/SKILL.md"
 echo "ORIGINAL CODEX" > "$sent/codex/AGENTS.md"
@@ -33,7 +34,7 @@ t() { local d=$1; shift; if "$@"; then pass "$d"; else printf 'FAIL: %s\n' "$d";
 
 # Every override a developer might already have exported, all aimed at the sentinels.
 export CLAUDE_HOME=$sent/claude CLAUDE_CONFIG_DIR=$sent/claude CODEX_HOME=$sent/codex \
-       ANTIGRAVITY_HOME=$sent/gemini YUMI_BACKUP_DIR=$sent/backups
+       ORCA_HOME=$sent/orca ANTIGRAVITY_HOME=$sent/gemini YUMI_BACKUP_DIR=$sent/backups
 
 for name in doctor install install-edge handoff; do
   rc=0; bash "$here/$name.sh" >"$sent.$name.out" 2>&1 || rc=$?

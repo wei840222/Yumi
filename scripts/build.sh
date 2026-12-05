@@ -27,6 +27,11 @@ render() {
     -f "$template" -o "$out"
 }
 
+# The Orca block has no platform or machine-specific values.
+mkdir -p "$dist/orca"
+gomplate -t "partials=$root/src/prompt/partials/" \
+  -f "$root/src/orca/yumi-persona.md.tmpl" -o "$dist/orca/yumi-persona.md"
+
 platforms=(claude codex antigravity)
 for platform in "${platforms[@]}"; do
   prompt_file=$(gomplate -c "p=file://$root/platforms/$platform.yaml" -i '{{ .p.prompt_file }}')

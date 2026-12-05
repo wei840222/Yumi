@@ -59,6 +59,10 @@ for plat in claude codex antigravity; do
   shopt -u nullglob dotglob
 done
 
+if [ -f "$backup/orca/yumi/SOUL.md" ]; then
+  restore_one "$backup/orca/yumi/SOUL.md" "$(orca_yumi_soul)"
+fi
+
 log "restore: restores backup entries only; paths without a backup stay in place; this is not a native skills CLI rollback"
 
 if [ "$count" -eq 0 ]; then log "restore: nothing to restore in $backup"

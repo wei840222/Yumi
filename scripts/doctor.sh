@@ -7,7 +7,7 @@
 # change the exit code. It writes nothing under the repo or the install homes
 # (scratch files live in a temporary directory).
 #
-# Environment: CLAUDE_HOME, CODEX_HOME, ANTIGRAVITY_HOME, CLAUDE_CONFIG_DIR, YUMI_DIST,
+# Environment: CLAUDE_HOME, CODEX_HOME, ANTIGRAVITY_HOME, ORCA_HOME, CLAUDE_CONFIG_DIR, YUMI_DIST,
 # YUMI_SKILLS_ROOT (skill-state fixtures only; defaults to this repository).
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
@@ -77,6 +77,13 @@ if [ -d "$fresh" ]; then
   for f in "$fresh"/antigravity/agents/*.md; do
     [ -f "$f" ] && check_installed "$f" "$ahome/agents/$(basename "$f")" "antigravity agent $(basename "$f")"
   done
+
+  bot_enabled=$(orca_bot_enabled "$(local_values)")
+  if [ "$bot_enabled" = true ]; then
+    soul=$(orca_yumi_soul)
+    if ! orca_persona_block "$soul" > "$scratch/persona"; then fail "installed: invalid or missing Orca persona block ($soul)"
+    else check_installed "$fresh/orca/yumi-persona.md" "$scratch/persona" "Orca persona block"; fi
+  fi
 
   # Codex reads the global AGENTS.md in full; project_doc_max_bytes caps only project
   # files, and Codex 0.168+ warns when global plus project instructions exceed it.

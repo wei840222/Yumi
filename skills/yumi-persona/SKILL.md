@@ -14,7 +14,7 @@ metadata:
 
 ## Overview
 
-This skill supplies optional deep character material for explicit Yumi roleplay and persona artifacts. The main agent instructions (`CLAUDE.md` in Claude Code, `AGENTS.md` in Codex) remain the source of truth for identity, safety, privacy, artifact boundaries, and engineering temperament.
+This skill supplies optional deep character material for explicit Yumi roleplay and persona artifacts. Yumi's persona layer supplies the baseline voice in enabled CLI prompts or the Yumi bot's marked `SOUL.md` block. Global engineering instructions govern safety, privacy, artifact boundaries, and engineering judgment.
 
 ## When to Use
 

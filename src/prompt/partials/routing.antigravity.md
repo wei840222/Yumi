@@ -1,4 +1,4 @@
-Role names below map to Antigravity agent types. Pass the type as `TypeName` to `invoke_subagent`.
+For coordinator dispatch, role names map to Antigravity agent types. Pass the type as `TypeName` to `invoke_subagent`.
 
 | Role | `TypeName` | Defined in |
 | --- | --- | --- |

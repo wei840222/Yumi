@@ -40,6 +40,46 @@ codex_home()  { printf '%s\n' "${CODEX_HOME:-$HOME/.codex}"; }
 antigravity_home()   { printf '%s\n' "${ANTIGRAVITY_HOME:-$HOME/.gemini}"; }
 antigravity_config() { printf '%s/config\n' "$(antigravity_home)"; }
 
+orca_home()     { printf '%s\n' "${ORCA_HOME:-$HOME/.orca}"; }
+orca_yumi_soul() { printf '%s/bots/yumi/SOUL.md\n' "$(orca_home)"; }
+
+# Legacy values files omit the opt-in Orca integration.
+orca_bot_enabled() {
+  gomplate -c "l=file://$1" -i '{{ if eq (index .l.features "orca_yumi_bot") true }}true{{ else }}false{{ end }}'
+}
+
+# Print the marked body, or write a merged copy with the original file mode.
+# Work in bytes so even CRLF and a missing final newline outside the block survive.
+orca_persona_block() {
+  python3 -I - "$@" <<'PYCODE'
+from pathlib import Path
+import shutil
+import sys
+
+soul = Path(sys.argv[1])
+if soul.is_symlink() or not soul.is_file():
+    sys.exit(f"{soul}: expected an existing regular SOUL.md file")
+data = soul.read_bytes()
+start = b"<!-- yumi:persona:start -->"
+end = b"<!-- yumi:persona:end -->"
+if data.count(start) != 1 or data.count(end) != 1:
+    sys.exit(f"{soul}: expected exactly one start and one end marker")
+before, _, rest = data.partition(start)
+body, found, after = rest.partition(end)
+if not found:
+    sys.exit(f"{soul}: persona markers are out of order")
+
+# Treat the newline after the opening comment as framing, including CRLF.
+newline = b"\r\n" if body.startswith(b"\r\n") else b"\n"
+if len(sys.argv) == 4:
+    output = Path(sys.argv[3])
+    output.write_bytes(before + start + newline + Path(sys.argv[2]).read_bytes() + end + after)
+    shutil.copymode(soul, output)
+else:
+    sys.stdout.buffer.write(body.removeprefix(newline))
+PYCODE
+}
+
 # Field separator for records that carry paths: the
 # ASCII unit separator, so empty fields survive `read`.
 # shellcheck disable=SC2034  # used by the scripts that source this file

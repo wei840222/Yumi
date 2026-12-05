@@ -6,7 +6,7 @@
 
 | Document | Reader and content |
 | --- | --- |
-| Project page | The owner and collaborators: purpose, background, architecture, decisions, current progress, completed milestones, evidence limits, and explicitly agreed next actions. Keep the project understandable beyond its task list. |
+| Project page | The user and collaborators: purpose, background, architecture, decisions, current progress, completed milestones, evidence limits, and explicitly agreed next actions. Keep the project understandable beyond its task list. |
 | `README.md` | First-time users and contributors: what problem it solves, a concrete usage example, how it works, design choices, installation, configuration, everyday use, maintenance implications, troubleshooting, and relevant research. Explain the reader's path from understanding to use. |
 | Repository `AGENTS.md` or established agent guide | Coding agents: source navigation, implementation contracts, schemas, lifecycle/concurrency/persistence rules, migration procedures, commands, acceptance checks, and pitfalls. Keep actionable engineering detail here and link to existing authoritative references. |
 | Hindsight | Durable private operational history, dated findings, and detailed handoffs that do not belong in public docs. Preserve source, date/version, evidence locations, and uncertainty. Follow Memory rules; do not store secrets, duplicate repository facts, or ingest the automatically captured conversation again. |

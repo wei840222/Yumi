@@ -8,13 +8,15 @@ root=$(cd "$here/../.." && pwd)
 . "$here/lib.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex ANTIGRAVITY_HOME=$tmp/home/.gemini TMPDIR=$tmp/scratch
+export HOME=$tmp/home CLAUDE_HOME=$tmp/home/.claude CODEX_HOME=$tmp/home/.codex ANTIGRAVITY_HOME=$tmp/home/.gemini ORCA_HOME=$tmp/home/orca-override TMPDIR=$tmp/scratch
 export YUMI_DIST=$tmp/repo/dist YUMI_BACKUP_DIR=$tmp/backups
 export YUMI_LOCAL=$tmp/repo/local.example.yaml YUMI_EPHEMERAL_GLOB='/nonexistent/*'
 m=$tmp/repo
 mkdir -p "$m" "$HOME" "$TMPDIR"
 cp -r "$root/scripts" "$root/src" "$root/platforms" "$root/templates" "$m/"
-cp "$root/local.example.yaml" "$m/"
+sed 's/^  orca_yumi_bot: false/  orca_yumi_bot: true/' "$root/local.example.yaml" > "$YUMI_LOCAL"
+soul=$ORCA_HOME/bots/yumi/SOUL.md
+write_test_soul "$soul" /dev/null
 mkdir -p "$m/.agents/skills/remote" "$m/skills/local"
 printf -- '---\nname: remote\ndescription: Remote fixture.\n---\nBody.\n' > "$m/.agents/skills/remote/SKILL.md"
 printf -- '---\nname: local\ndescription: Local fixture.\n---\nBody.\n' > "$m/skills/local/SKILL.md"
@@ -49,6 +51,18 @@ snapshot() { find "$HOME" "$m/dist" "$m/skills" "$m/.agents" -printf '%y %p %l\n
 run_doctor
 t "a clean install exits 0" test "$(exit_code)" = 0
 t "a clean install matches lock and local sources" says 'README skills table matches the lock and local sources'
+printf '\nExtra bot rule\n' >> "$soul"
+t "doctor accepts edits outside the bot markers" test "$(exit_code)" = 0
+cp "$soul" "$tmp/good-soul"
+sed -i '/<!-- yumi:persona:start -->/a changed' "$soul"
+t "doctor rejects edits inside the bot block" test "$(exit_code)" != 0
+run_doctor
+t "doctor identifies drift in the bot block" says 'Orca persona block differs'
+printf '<!-- yumi:persona:start -->\n' > "$soul"
+t "doctor rejects invalid bot markers" test "$(exit_code)" != 0
+rm "$soul"
+t "doctor rejects a missing enabled bot file" test "$(exit_code)" != 0
+cp "$tmp/good-soul" "$soul"
 mkdir -p "$m/skills/synced/foo"
 cp "$m/skills/local/SKILL.md" "$m/skills/synced/foo/SKILL.md"
 t "nested synced folders are not treated as local source skills" test "$(exit_code)" = 0

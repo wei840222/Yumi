@@ -5,6 +5,10 @@
 # still renders a complete, generic prompt.
 
 features:
+  # Include the Yumi persona in global CLI prompts (also the default for older values files).
+  global_persona: true
+  # Sync the marked persona block in the existing Orca Yumi bot SOUL.md.
+  orca_yumi_bot: false
   # Reference the bifrost MCP server (mcp__bifrost__* tools) in prompts and agent tool lists.
   bifrost: false
   # Include the Gitea / tea rules and the Gitea standing-authorization lines.
