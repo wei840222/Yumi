@@ -12,7 +12,7 @@
 # third is the .gemini directory), ORCA_HOME (default ~/.orca), YUMI_DIST (rendered files), YUMI_BACKUP_DIR
 # (default ~/.yumi-backup), YUMI_EPHEMERAL_GLOB.
 #
-# Only prompt, rule, and agent paths named by dist/ are touched. Before anything is
+# Only managed prompts, guides, agents and the two retired rules are touched. Before anything is
 # changed, dist/ must equal a fresh render of the values file recorded when it
 # was built, and every existing target is copied into the backup directory. The
 # changes are then applied one item at a time: the old target is moved aside,
@@ -58,6 +58,7 @@ esac
 scratch=$(mktemp -d)
 applied=()        # one record per item touched in phase 2: "<target><FS><aside or empty>"
 install_done=0
+created_dirs=()
 soul_stage=
 
 rollback() {
@@ -73,13 +74,19 @@ rollback() {
       mv -f -- "$o" "$d" || log "could not restore $d; the original is in $backup_root"
       continue
     fi
-    rm -rf -- "$d" "$d.yumi-new" 2>/dev/null || true
+    # If rename failed (or a signal arrived before it), the original is still live.
+    [[ -z $o || -e $o ]] || continue
+    rm -f -- "$d" "$d.yumi-new" 2>/dev/null || true
     if [ -n "$o" ] && { [ -e "$o" ] || [ -L "$o" ]; }; then mv -- "$o" "$d" 2>/dev/null || log "could not restore $d; the original is at $o and in $backup_root"; fi
   done
   log "install: rolled back; backups of the originals are in $backup_root"
 }
 cleanup() {
   rollback
+  if [[ $install_done = 0 ]]; then
+    local i
+    for ((i=${#created_dirs[@]}-1; i>=0; i--)); do rmdir -- "${created_dirs[i]}" 2>/dev/null || true; done
+  fi
   [ -z "$soul_stage" ] || rm -rf -- "$soul_stage"
   rm -rf -- "$scratch"
 }
@@ -113,26 +120,51 @@ if ! diff -rq "$scratch/fresh" "$dist" >/dev/null 2>&1; then
   die "dist/ is not a fresh render of $vpath (it was edited, or the values changed since the build); run 'make build'"
 fi
 
+lock_install_home
+
 # --- plan
 # actions: source FS destination FS backup-label (home-relative under backup root)
 actions=()
 unchanged=0
 
 plan_copy() { # plan_copy <src> <dst> <label>
-  if [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$1" "$2"; then unchanged=$((unchanged + 1))
+  managed_file_path "$2" || die "unsafe install target: $2"
+  if [ -f "$2" ] && cmp -s "$1" "$2"; then unchanged=$((unchanged + 1))
   else actions+=("$1$YUMI_FS$2$YUMI_FS$3"); fi
 }
+# An empty source records a retirement in the same backup/rollback journal.
+plan_retire() {
+  managed_file_path "$1" || die "unsafe retired path: $1"
+  if [[ -f $1 ]]; then actions+=("$YUMI_FS$1$YUMI_FS$2"); fi
+}
+
 # Validate the bot's document during planning, before any backups or writes.
 bot_enabled=$(orca_bot_enabled "$vpath")
 if [ "$bot_enabled" = true ]; then
   soul=$(orca_yumi_soul)
-  [ -f "$soul" ] && [ ! -L "$soul" ] || die "expected an existing regular file at $soul"
+  managed_file_path "$soul" && [ -f "$soul" ] || die "expected an existing regular file at $soul"
   cp -p -- "$soul" "$scratch/soul-original"
   orca_persona_block "$scratch/soul-original" "$dist/orca/yumi-persona.md" "$scratch/soul" \
     || die "invalid persona markers in $soul"
   plan_copy "$scratch/soul" "$soul" "orca/yumi/SOUL.md"
 fi
 
+# Install the reference files before the root that points to them.
+for platform in claude codex antigravity; do
+  case $platform in
+    claude) home=$chome ;;
+    codex) home=$xhome ;;
+    antigravity) home=$ahome ;;
+  esac
+  for guide in "${prompt_guides[@]}"; do
+    rel=docs/yumi/$guide.md
+    if [[ $guide = persona && ! -f $dist/$platform/$rel ]]; then
+      plan_retire "$home/$rel" "$platform/$rel"
+    else
+      plan_copy "$dist/$platform/$rel" "$home/$rel" "$platform/$rel"
+    fi
+  done
+done
 # Prompts, rules, and agents.
 plan_copy "$dist/claude/CLAUDE.md" "$chome/CLAUDE.md" "claude/CLAUDE.md"
 plan_copy "$dist/codex/AGENTS.md" "$xhome/AGENTS.md" "codex/AGENTS.md"
@@ -144,8 +176,8 @@ done
 for f in "$dist"/codex/agents/*.toml; do
   [ -f "$f" ] && plan_copy "$f" "$xhome/agents/$(basename "$f")" "codex/agents/$(basename "$f")"
 done
-for f in "$dist"/antigravity/rules/*.md; do
-  [ -f "$f" ] && plan_copy "$f" "$ahome/rules/$(basename "$f")" "antigravity/rules/$(basename "$f")"
+for name in "${retired_rules[@]}"; do
+  plan_retire "$ahome/rules/$name" "antigravity/rules/$name"
 done
 for f in "$dist"/antigravity/agents/*.md; do
   [ -f "$f" ] && plan_copy "$f" "$ahome/agents/$(basename "$f")" "antigravity/agents/$(basename "$f")"
@@ -158,7 +190,13 @@ fi
 
 for a in "${actions[@]}"; do
   IFS=$YUMI_FS read -r src dst label <<<"$a"
-  printf 'copy   %s\n' "$dst"
+  managed_file_path "$dst" || die "unsafe target: $dst"
+  for temp in "$dst.yumi-new" "$dst.yumi-old.$$"; do
+    [[ ! -e $temp && ! -L $temp ]] || die "staging path already exists: $temp"
+  done
+  if [[ -n $src ]]; then action=copy; else action=retire; fi
+  printf '%-6s %s\n' "$action" "$dst"
+  managed_file_path "$backup_root/$label" || die "unsafe backup path: $backup_root/$label"
   if [ -e "$dst" ] || [ -L "$dst" ]; then printf '       (existing target is backed up to %s/%s)\n' "$backup_root" "$label"; fi
 done
 
@@ -178,12 +216,23 @@ for a in "${actions[@]}"; do
   fi
 done
 
+ensure_parent() {
+  [[ -n $1 && ! -d $1 ]] || return 0
+  ensure_parent "$(dirname -- "$1")"
+  mkdir -- "$1"
+  created_dirs+=("$1")
+}
+
 # --- phase 2: apply, one item at a time. The old target is moved aside first,
 # so a failure at any point leaves something to put back; the asides are deleted
 # only after every item has succeeded.
 for a in "${actions[@]}"; do
   IFS=$YUMI_FS read -r src dst label <<<"$a"
-  mkdir -p "$(dirname "$dst")"
+  managed_file_path "$dst" || die "target changed during install: $dst"
+  if [[ -e $dst || -e $backup_root/$label ]]; then
+    cmp -s "$dst" "$backup_root/$label" || die "target changed after backup: $dst"
+  fi
+  ensure_parent "${dst%/*}"
   aside=""
   if [ "$label" = orca/yumi/SOUL.md ]; then
     # Keep the live file visible until rename and retain its mode on replacement.
@@ -198,9 +247,12 @@ for a in "${actions[@]}"; do
     continue
   elif [ -e "$dst" ] || [ -L "$dst" ]; then
     aside=$dst.yumi-old.$$
-    mv -- "$dst" "$aside" || die "cannot move $dst aside; nothing further was changed"
   fi
   applied+=("$dst$YUMI_FS$aside")
+  if [[ -n $aside ]]; then
+    mv -- "$dst" "$aside" || die "cannot move $dst aside; nothing further was changed"
+  fi
+  [[ -n $src ]] || continue
   cp -- "$src" "$dst.yumi-new" || die "installing $dst failed"
   mv -f -- "$dst.yumi-new" "$dst" || die "installing $dst failed"
 done

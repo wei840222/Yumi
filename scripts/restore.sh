@@ -24,6 +24,7 @@ done
 [ -n "$backup" ] && [ -d "$backup" ] || die "usage: restore.sh <backup-dir> [--dry-run]"
 backup=$(cd "$backup" && pwd)
 
+lock_install_home
 count=0
 restore_one() { # restore_one <backup-item> <target>
   count=$((count + 1))
@@ -43,14 +44,27 @@ for plat in claude codex antigravity; do
   esac
   shopt -s nullglob dotglob
   for item in "$backup/$plat"/*; do
-    case $(basename "$item") in agents|skills) continue ;; esac
+    case $(basename "$item") in agents|skills|docs) continue ;; esac
     # Antigravity rule files are restored one by one, like agents.
     if [ "$plat" = antigravity ] && [ "$(basename "$item")" = rules ]; then continue; fi
     restore_one "$item" "$home/$(basename "$item")"
   done
+  for guide in "${prompt_guides[@]}"; do
+    rel=docs/yumi/$guide.md
+    managed_file_path "$backup/$plat/$rel" || die "unsafe backup: $backup/$plat/$rel"
+    [[ -f $backup/$plat/$rel ]] || continue
+    managed_file_path "$home/$rel" || die "unsafe restore target: $home/$rel"
+    restore_one "$backup/$plat/$rel" "$home/$rel"
+  done
   for item in "$backup/$plat"/agents/*; do restore_one "$item" "$home/agents/$(basename "$item")"; done
   if [ "$plat" = antigravity ]; then
-    for item in "$backup/$plat"/rules/*; do restore_one "$item" "$home/rules/$(basename "$item")"; done
+    for name in "${retired_rules[@]}"; do
+      item=$backup/$plat/rules/$name
+      managed_file_path "$item" || die "unsafe rule backup: $item"
+      [[ -f $item ]] || continue
+      managed_file_path "$home/rules/$name" || die "unsafe restore target: $home/rules/$name"
+      restore_one "$item" "$home/rules/$name"
+    done
   fi
   for item in "$backup/$plat"/skills/*; do
     valid_skill_name "$(basename "$item")" || { log "skip $item: unsafe name"; continue; }

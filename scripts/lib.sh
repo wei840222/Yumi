@@ -43,6 +43,38 @@ antigravity_config() { printf '%s/config\n' "$(antigravity_home)"; }
 orca_home()     { printf '%s\n' "${ORCA_HOME:-$HOME/.orca}"; }
 orca_yumi_soul() { printf '%s/bots/yumi/SOUL.md\n' "$(orca_home)"; }
 
+# All managed reference basenames, including the one optional guide.
+# shellcheck disable=SC2034  # consumed by the scripts sourcing this library
+prompt_guides=(writing research skills review memory delegation persona)
+# shellcheck disable=SC2034
+retired_rules=(yumi-delegation.md yumi-documentation.md)
+
+# Accept an absent or regular target under real directories. Check ancestors
+# even for absent targets: a dangling link must never redirect a later write.
+managed_file_path() {
+  local path=$1
+  [[ $path = /* ]] || path=$PWD/$path
+  [[ ! -L $path && ( ! -e $path || -f $path ) ]] || return 1
+  while [[ $path != / ]]; do
+    path=${path%/*}
+    [[ -n $path ]] || break
+    [[ ! -L $path && ( ! -e $path || -d $path ) ]] || return 1
+  done
+}
+
+# Serialize install/restore transactions for this user. The shell retains the
+# locked directory descriptor until exit; there is no lockfile to clean up.
+lock_install_home() {
+  exec 9<"$HOME"
+  python3 -I -c '
+import fcntl
+try:
+    fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    raise SystemExit("another install or restore is running for this home")
+'
+}
+
 # Legacy values files omit the opt-in Orca integration.
 orca_bot_enabled() {
   gomplate -c "l=file://$1" -i '{{ if eq (index .l.features "orca_yumi_bot") true }}true{{ else }}false{{ end }}'

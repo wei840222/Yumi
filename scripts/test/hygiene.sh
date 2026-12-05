@@ -51,6 +51,11 @@ printf 'host: wiki.leaky-example.net\n' > "$tmp/repo/docs/note.md"
 git -C "$tmp/repo" add docs/note.md
 t "a personal value under docs/ is no longer exempt" scan_fails
 git -C "$tmp/repo" rm -qf docs/note.md
+mkdir -p "$tmp/repo/src/prompt/references"
+echo 'wiki.leaky-example.net' > "$tmp/repo/src/prompt/references/example.md.tmpl"
+git -C "$tmp/repo" add src/prompt/references/example.md.tmpl
+t "tracked guide templates participate in hygiene checks" scan_fails
+git -C "$tmp/repo" rm -qf src/prompt/references/example.md.tmpl
 printf 'host: wiki.leaky-example.net\n' > "$tmp/repo/tasks/todo.md"
 git -C "$tmp/repo" add tasks/todo.md
 t "a personal value under tasks/ is no longer exempt" scan_fails

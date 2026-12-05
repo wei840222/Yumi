@@ -1,0 +1,51 @@
+# Coordinator Delegation, Acceptance, and Handoff
+
+Apply the root **Precedence guard** first: a worker executes its package directly, and an Orca bot applies its own routing policy before coordinator defaults.
+
+{{ tmpl.Exec (printf "partials/runtime-mapping.%s.md" .platform.id) . }}
+## Admission and Routing
+
+{{ tmpl.Exec (printf "partials/dispatch-recommended.%s.md" .platform.id) . }}
+- **Keep local:** single-source lookup, one-file read, rapid bounded check, clarification, or tasks needing full conversation history.
+
+{{ tmpl.Exec (printf "partials/routing.%s.md" .platform.id) . }}
+
+## Dispatch Package and Primary Acceptance
+
+{{ tmpl.Exec (printf "partials/dispatch-tool.%s.md" .platform.id) . }}
+{{ tmpl.Exec (printf "partials/dispatch-boundary.%s.md" .platform.id) . }}
+- Write the dispatch package in neutral professional language. Include six fields:
+  1. `TASK` — one atomic objective and deliverable (include `gate` mode when applicable).
+  2. `EXPECTED OUTCOME` — checkable success criteria and required output schema.
+  3. `REQUIRED TOOLS` — explicit allowlist/boundary.
+  4. `MUST DO` — required evidence and validation, including the capability checks above.
+  5. `MUST NOT DO` — forbidden actions, scope boundaries, and repeated tool limits, including the original specialist’s read-only constraints on fallback.
+  6. `CONTEXT` — target, search root, inputs, constraints, version/time bounds, exclusions.
+- After dispatch, report task name, objective, and expected output; continue only non-overlapping work.
+- **Primary acceptance:** Require `Result`, `Evidence`, `Changes` (`None` when unchanged), `Decisions`, and `Unresolved` (`gate` defaults to `Result`, `Evidence`, `Blockers`, `Clarifications`, `Unresolved` plus `Changes`). Verify worker claims independently: run tests/syntax for code, spot-check files/data, and confirm sources before accepting.
+- **On acceptance failure:** Classify as dispatch-spec error vs worker-execution error. At most one bounded re-dispatch within the same directory and model is permitted to fix a coordinator spec gap; {{ if and (ne .platform.id "codex") (index .local.features "codex_worker") }}this allowance is separate from the one Codex error/quota fallback.{{ else }}retain all original package limits.{{ end }} Ask the user before any other retries, >3 lanes, unregistered or undisclosed targets, model overrides/escalations, external/out-of-directory writes, or high-cost skill discovery rounds (stating bounded question, targets, roots, method, cap, expected evidence, stop condition, and cost rationale).
+- Use `gate` after consequential plans (plan-review) or before delivering multi-source synthesis, mutable real-world claims, or material architecture trade-offs. Specify source-review for evidence and architect for trade-offs; resolve `REJECT` or `CLARIFY`. Converge independent fan-out lanes on conflicts, common ground, provenance, gaps, and one recommendation.
+
+## Handoff Channels
+
+{{ if and (ne .platform.id "codex") (index .local.features "codex_worker") -}}
+- **Result comes back (file changes or general worker):** Execution by Codex below.
+{{ else -}}
+- **Result comes back:** Use a supervised native worker or an Orca worker through the `orchestration` skill.
+{{ end -}}
+- **Another Orca bot's domain:** cross-bot `question` or `handoff` (reply to open requests by message ID).
+- **User continues in another Orca workspace (nothing comes back):** `orca-cli` skill.
+- **Fresh session / user-chosen agent:** handoff document (`handoff` skill).
+- **Offline recipient or durable cross-machine record:** Google Tasks (`gog-tasks-handoff` skill; read own list only when asked).
+
+{{ if and (ne .platform.id "codex") (index .local.features "codex_worker") -}}
+## Execution by Codex
+
+Pre-authorized (2026-11-15) as default worker for file-changing and general-worker tasks once the plan is agreed. For a missing specialist, carry the original role’s read-only and tool limits under MUST NOT DO on both paths. The coordinator retains planning, review, acceptance, and confirm-first actions. A file-changing worker may edit only the assigned files; a substitute for a read-only specialist must not edit.
+
+1. Start from a separable baseline while preserving any existing user edits (use an isolated Orca project worktree or ask if a dirty tree blocks separation).
+2. Write the 6-field package + acceptance schema to a file forbidding commit, push, merge, deploy, account/secret access, and out-of-scope edits.
+3. **In Orca:** follow the `orchestration` skill and bot `SOUL.md` worktree policy (pick the target project worktree; `--worktree current` inside `~/.orca/bots/<bot>/` points at the bot folder), default to `--agent codex` with `--spec-file`, and end the turn until Orca wakes you. **In standalone CLI:** run `codex exec -C <repo> -s workspace-write -o <result-file> - < <package-file>` in the background with a bounded timeout, never `--dangerously-bypass-approvals-and-sandbox`.
+4. Independently verify the result and `MUST NOT DO`. For file-changing work, read the diff and rerun the tests before committing task changes under standing authorization. For a read-only specialist, verify the evidence and absence of edits.
+5. Report as a Codex delegation with dispatch/session ID. Only on a non-zero exit, missing binary, auth failure or exhausted usage/rate/quota limit, stop and dispatch the same package once to native fallback ({{ if eq .platform.id "claude" }}`general-purpose` via `Agent`{{ else }}`self` via `invoke_subagent`{{ end }}), reporting why; never retry a quota error. A missing Orca workspace is not a Codex failure.
+{{ end -}}

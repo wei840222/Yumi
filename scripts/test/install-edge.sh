@@ -18,7 +18,7 @@ t() { local d=$1; shift; if "$@"; then pass "$d"; else printf 'FAIL: %s\n' "$d";
 # No skill manifest, upstream repositories, or skill sources are needed.
 m=$tmp/repo
 mkdir -p "$m" "$HOME"
-cp -r "$root/scripts" "$root/src" "$root/platforms" "$m/"
+cp -R "$root/scripts" "$root/src" "$root/platforms" "$m/"
 cp "$root/local.example.yaml" "$m/"
 printf 'features:\n  bifrost: false\n  gitea: false\ngitea: {host: h, user: u, org: o, login: l, default_login: "", default_login_owner: ""}\nhindsight: {url: "https://other.example/", bank: other}\nbifrost: {url: "https://b.example/mcp"}\n' > "$tmp/other.yaml"
 build() { YUMI_LOCAL=$1 YUMI_DIST=$2 "$m/scripts/build.sh" >/dev/null 2>&1; }
@@ -101,6 +101,45 @@ for defect in missing neither missing-start missing-end duplicate-start duplicat
   t "$defect bot file creates no backup" test ! -e "$YUMI_BACKUP_DIR"
 done
 write_test_soul "$soul" /dev/null
+rules=$ANTIGRAVITY_HOME/config/rules
+mkdir -p "$rules" "$CODEX_HOME/docs/yumi" "$tmp/outside"
+echo 'old delegation' > "$rules/yumi-delegation.md"
+echo 'old documentation' > "$rules/yumi-documentation.md"
+echo 'original writing guide' > "$CODEX_HOME/docs/yumi/writing.md"
+echo 'unrelated' > "$rules/yumi-custom.md"
+# Preflight includes every file, even after the planned bot update.
+reject_unsafe() {
+  ! install "$tmp/dist-other" >"$tmp/err" 2>&1 && grep -q 'unsafe' "$tmp/err" &&
+    [[ ! -e $YUMI_BACKUP_DIR ]] && cmp -s "$soul" "$tmp/soul-before"
+}
+cp -p "$soul" "$tmp/soul-before"
+ln -s "$tmp/nonexistent" "$CODEX_HOME/docs/yumi/research.md"
+t "dangling guide link aborts before backup and bot changes" reject_unsafe
+rm "$CODEX_HOME/docs/yumi/research.md"
+mv "$rules/yumi-documentation.md" "$tmp/original-rule"
+ln -s "$tmp/original-rule" "$rules/yumi-documentation.md"
+t "linked retired rule rejected" reject_unsafe
+rm "$rules/yumi-documentation.md"
+mkdir "$rules/yumi-documentation.md"
+t "directory at retired rule rejected" reject_unsafe
+rmdir "$rules/yumi-documentation.md"
+mv "$tmp/original-rule" "$rules/yumi-documentation.md"
+ln -s "$tmp/outside" "$CLAUDE_HOME/docs"
+t "symlinked parent of absent guides rejected" reject_unsafe
+rm "$CLAUDE_HOME/docs"
+# Failing the second retirement leaves the first one already journalled.
+export YUMI_TEST_REAL_MV
+YUMI_TEST_REAL_MV=$(command -v mv)
+# shellcheck disable=SC2016  # Expand arguments in the injected mv, not here.
+printf '%s\n' '#!/usr/bin/env bash' \
+  'if [[ ${2:-} = "${YUMI_TEST_FAIL_RETIRE:-}" && ${3:-} = *.yumi-old.* ]]; then exit 1; fi' \
+  'exec "$YUMI_TEST_REAL_MV" "$@"' > "$tmp/bin/mv"
+chmod +x "$tmp/bin/mv"
+before=$(snapshot)
+if PATH="$tmp/bin:$PATH" YUMI_TEST_FAIL_RETIRE="$rules/yumi-documentation.md" YUMI_TEST_FAIL_COPY='' install "$tmp/dist-other" >"$tmp/err" 2>&1; then
+  fail "accepted a failure during the second retirement"
+fi
+t "failure after one retirement restores both rules, guides, roots and bot" test "$(snapshot)" = "$before"
 before=$(snapshot)
 rolled_back() {
   ! PATH="$tmp/bin:$PATH" YUMI_TEST_FAIL_COPY="$CODEX_HOME/agents/gate.toml.yumi-new" install "$tmp/dist-other" >/dev/null 2>"$tmp/err"

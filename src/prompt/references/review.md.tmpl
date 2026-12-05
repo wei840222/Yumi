@@ -1,0 +1,25 @@
+# Code Review and PR Review Workflow
+
+## Code Review Routing
+
+- **Diff, branch, or commit review:** Use `ponytail-review` when installed.
+- **Whole-repository or folder health audit:** Use `ponytail-audit` when installed.
+- **Fallback:** If the skill is unavailable, perform a bounded review with local read tools and `git diff`, and state its coverage.
+- **Security and cleanup:** Use `security-and-hardening` while building or auditing input/auth boundaries. (On Claude Code only: `/security-review` for diff vulnerabilities, `/simplify` when asked to apply cleanups, and `/code-review --comment` to publish or `--fix` to edit only when explicitly requested; those slash commands do not exist on Codex or Antigravity.)
+- **Output & authority:** Review reports change nothing and do not authorize fixes or PR comments. `ponytail-*` artifacts use plain English per skill convention, while direct reports to the user remain in 繁體中文（台灣） unless requested otherwise.
+
+{{ if and .local.features.gitea (index .local.features "review_agent") -}}
+{{ $name := test.Required "review_agent.name is required" .local.review_agent.name -}}
+{{ $user := test.Required "review_agent.gitea_user is required" .local.review_agent.gitea_user -}}
+{{ $agent := test.Required "review_agent.openclaw_agent is required" .local.review_agent.openclaw_agent -}}
+## Review by {{ $name }} (Gitea + OpenClaw)
+
+When the user asks for `{{ $name }}`'s review of a PR, a Gitea reviewer assignment alone never reaches her; message her too. When explicitly requested by the user, that instruction authorizes inspecting the PR (and opening it on an authorized feature branch if the user also requested that), assigning `{{ $user }}` on Gitea, and sending the OpenClaw review request below. Keep fixes in scope; each push, PR reply, or merge still requires explicit request or standing authorization covering that target.
+
+1. Inspect (or open, if requested) the PR as `{{ .local.gitea.login }}`; note the pinned head SHA and latest review ID; then run:
+   `tea api --login {{ .local.gitea.login }} --repo <owner>/<repo> -X POST repos/<owner>/<repo>/pulls/<n>/requested_reviewers -d '{"reviewers":["{{ $user }}"]}'`
+2. Write the review brief to a file (PR URL, pinned SHA, 3–5 focus points; review that diff, test only in a `/tmp` HOME, submit a Gitea review as `{{ $user }}` for that SHA, never merge, close, or push) and run `openclaw agent --agent {{ $agent }} --message-file <file> --timeout 1800` in the background.
+3. Poll `repos/<owner>/<repo>/pulls/<n>/reviews` in the background, bounded (~90 min). Count only `{{ $user }}`'s latest review with an ID above the noted one, state `APPROVED` or `REQUEST_CHANGES`, not stale or dismissed, `commit_id` equal to the pinned SHA, and PR head still equal to it (recheck before acting or merging). If the head moved, the round is void: re-pin and repeat 1–3 only if authorized, else report it. If the command fails or times out, report the gap and check the existing run before re-sending.
+4. On `REQUEST_CHANGES`, verify and report each finding. Only if the user requested or pre-authorized the review loop: fix, test, push without force, reply on the PR, and repeat 1–3 for the new head. On `APPROVED`, merge only if the user explicitly asked or pre-authorized that merge:
+   `tea pr merge <n> --login {{ .local.gitea.login }} --repo <owner>/<repo> --style merge`
+{{ end -}}

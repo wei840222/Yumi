@@ -32,17 +32,30 @@ mkdir -p "$dist/orca"
 gomplate -t "partials=$root/src/prompt/partials/" \
   -f "$root/src/orca/yumi-persona.md.tmpl" -o "$dist/orca/yumi-persona.md"
 
+global_persona=$(gomplate -c "l=file://$local_file" -i '{{ ne (index .l.features "global_persona") false }}')
 platforms=(claude codex antigravity)
 for platform in "${platforms[@]}"; do
   prompt_file=$(gomplate -c "p=file://$root/platforms/$platform.yaml" -i '{{ .p.prompt_file }}')
   render "$platform" "$root/src/prompt/main.md.tmpl" "$dist/$platform/$prompt_file"
+  for guide in "${prompt_guides[@]}"; do
+    out=$dist/$platform/docs/yumi/$guide.md
+    managed_file_path "$out" || die "unsafe reference path: $out"
+    if [[ $guide = persona && $global_persona = false ]]; then
+      rm -f -- "$out"
+    else
+      render "$platform" "$root/src/prompt/references/$guide.md.tmpl" "$out"
+    fi
+  done
 done
 
-# Antigravity caps each rule file at 24,000 bytes, so the documentation and
-# delegation sections ship as their own always-on rules instead of inside GEMINI.md.
-for section in documentation delegation; do
-  render antigravity "$root/src/prompt/rule-$section.md.tmpl" "$dist/antigravity/rules/yumi-$section.md"
+for name in "${retired_rules[@]}"; do
+  old=$dist/antigravity/rules/$name
+  managed_file_path "$old" || die "unsafe retired rule path: $old"
+  rm -f -- "$old"
 done
+if [[ -d $dist/antigravity/rules ]]; then
+  rmdir --ignore-fail-on-non-empty -- "$dist/antigravity/rules"
+fi
 
 # Antigravity does not scan ~/.agents/skills, and the native skills CLI treats it
 # as a universal agent that never links into ~/.gemini/antigravity-cli/skills.
@@ -80,13 +93,9 @@ if [ -f "$agents_md" ]; then
   [ "$size" -lt 32768 ] || log "note: $agents_md is $size bytes; set project_doc_max_bytes above it in ~/.codex/config.toml (see templates/codex/config.toml)"
 fi
 
-# Antigravity truncates a rule file over 24,000 bytes on a line boundary, which
-# would silently drop the end of GEMINI.md (the delegation rules).
-for rule in "$dist/antigravity/GEMINI.md" "$dist"/antigravity/rules/*.md; do
-  [ -f "$rule" ] || continue
-  size=$(wc -c < "$rule")
-  [ "$size" -le 24000 ] || die "$rule is $size bytes; Antigravity truncates rule files at 24000"
-done
+rule=$dist/antigravity/GEMINI.md
+size=$(wc -c < "$rule")
+[ "$size" -le 24000 ] || die "$rule is $size bytes; Antigravity truncates rule files at 24000"
 
 # Record which values file produced dist/ ("<sha256> <path>"). install.sh re-renders
 # from that file and compares, so this stamp is a pointer, not something to trust.

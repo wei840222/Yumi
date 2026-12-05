@@ -13,7 +13,7 @@ export YUMI_DIST=$tmp/repo/dist YUMI_BACKUP_DIR=$tmp/backups
 export YUMI_LOCAL=$tmp/repo/local.example.yaml YUMI_EPHEMERAL_GLOB='/nonexistent/*'
 m=$tmp/repo
 mkdir -p "$m" "$HOME" "$TMPDIR"
-cp -r "$root/scripts" "$root/src" "$root/platforms" "$root/templates" "$m/"
+cp -R "$root/scripts" "$root/src" "$root/platforms" "$root/templates" "$m/"
 sed 's/^  orca_yumi_bot: false/  orca_yumi_bot: true/' "$root/local.example.yaml" > "$YUMI_LOCAL"
 soul=$ORCA_HOME/bots/yumi/SOUL.md
 write_test_soul "$soul" /dev/null
@@ -35,8 +35,8 @@ git -C "$m" add README.md skills-lock.json skills scripts src platforms template
 link_skills() {
   mkdir -p "$CLAUDE_HOME/skills" "$HOME/.agents/skills"
   rm -rf "$CLAUDE_HOME/skills/remote" "$CLAUDE_HOME/skills/local" "$HOME/.agents/skills/remote" "$HOME/.agents/skills/local"
-  cp -r "$m/.agents/skills/remote" "$HOME/.agents/skills/"
-  cp -r "$m/skills/local" "$HOME/.agents/skills/"
+  cp -R "$m/.agents/skills/remote" "$HOME/.agents/skills/"
+  cp -R "$m/skills/local" "$HOME/.agents/skills/"
   ln -s "$HOME/.agents/skills/remote" "$CLAUDE_HOME/skills/remote"
   ln -s '../../.agents/skills/local' "$CLAUDE_HOME/skills/local"
 }
@@ -74,7 +74,7 @@ ln -s "$m/skills/local" "$CLAUDE_HOME/skills/local"
 run_doctor
 t "a link to identical repo content does not pass shared target validation" says 'expected a symlink to the shared skill:'
 rm "$CLAUDE_HOME/skills/local"
-cp -r "$m/skills/local" "$CLAUDE_HOME/skills/"
+cp -R "$m/skills/local" "$CLAUDE_HOME/skills/"
 run_doctor
 t "a duplicate Claude copy fails even when its content matches" says 'expected a symlink to the shared skill:'
 rm -r "$CLAUDE_HOME/skills/local"
@@ -102,9 +102,33 @@ reinstall
 rm "$HOME/.gemini/config/agents/librarian.md"; run_doctor
 t "missing Antigravity agent is reported" says 'installed: antigravity agent librarian.md is missing'
 reinstall
-head -c 25000 /dev/zero | tr '\0' x > "$HOME/.gemini/config/rules/yumi-delegation.md"; run_doctor
-t "an oversized Antigravity rule is reported" says 'size: .*yumi-delegation.md is 25000 bytes; Antigravity truncates'
+mkdir -p "$ANTIGRAVITY_HOME/config/rules"
+for name in yumi-documentation.md yumi-delegation.md; do
+  old=$ANTIGRAVITY_HOME/config/rules/$name
+  echo short > "$old"; run_doctor
+  t "even a short retired rule fails: $name" says "FAIL  retired rule still installed: .*$name"
+  rm "$old"
+  ln -s "$tmp/missing" "$old"; run_doctor
+  t "dangling retired rule fails: $name" says "FAIL  retired rule still installed: .*$name"
+  rm "$old"
+done
+echo custom > "$ANTIGRAVITY_HOME/config/rules/yumi-custom.md"
+t "doctor tolerates unrelated rules" test "$(exit_code)" = 0
+guide=$CODEX_HOME/docs/yumi/memory.md
+echo changed >> "$guide"; run_doctor
+t "edited guide fails doctor" says 'FAIL  installed: codex docs/yumi/memory.md differs'
 reinstall
+sed -i 's|docs/yumi/memory.md)|docs/yumi/missing.md)|' "$CODEX_HOME/AGENTS.md"; run_doctor
+t "wrong reference target fails doctor" says 'FAIL  codex Reference Guides links'
+reinstall
+sed -i 's/global_persona: true/global_persona: false/' "$YUMI_LOCAL"
+"$m/scripts/build.sh" >/dev/null 2>&1
+run_doctor
+t "disabled installed persona fails doctor" says 'FAIL  disabled reference still installed'
+reinstall
+ln -s "$tmp/missing" "$CODEX_HOME/docs/yumi/persona.md"; run_doctor
+t "dangling disabled persona fails doctor" says 'FAIL  disabled reference still installed'
+rm "$CODEX_HOME/docs/yumi/persona.md"
 echo "second global rules" > "$HOME/.gemini/GEMINI.md"; run_doctor
 t "a second global GEMINI.md is a warning" says 'warn  antigravity: .*/.gemini/GEMINI.md also exists'
 t "a second global GEMINI.md does not fail doctor" test "$(exit_code)" = 0

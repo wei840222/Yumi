@@ -56,8 +56,8 @@ if [ -d "$fresh" ]; then
   fi
 
   check_installed() { # check_installed <rendered> <installed> <label>
-    if [ ! -e "$2" ]; then fail "installed: $3 is missing ($2)"
-    elif [ -L "$2" ]; then fail "installed: $3 is a symlink, expected a copied file"
+    if ! managed_file_path "$2"; then fail "installed: $3 needs a regular file under real directories ($2)"
+    elif [ ! -e "$2" ]; then fail "installed: $3 is missing ($2)"
     elif cmp -s "$1" "$2"; then ok "installed: $3 matches the repo"
     else fail "installed: $3 differs from the repo render (run: make install)"; fi
   }
@@ -71,8 +71,41 @@ if [ -d "$fresh" ]; then
   done
   check_installed "$fresh/antigravity/GEMINI.md" "$ahome/GEMINI.md" "antigravity GEMINI.md"
   check_installed "$fresh/antigravity/skills.json" "$ahome/skills.json" "antigravity skills.json"
-  for f in "$fresh"/antigravity/rules/*.md; do
-    [ -f "$f" ] && check_installed "$f" "$ahome/rules/$(basename "$f")" "antigravity rule $(basename "$f")"
+  for platform in claude codex antigravity; do
+    # shellcheck disable=SC2088  # Match the literal Markdown home prefix.
+    case $platform in
+      claude) home=$chome; prompt=CLAUDE.md; prefix='~/.claude' ;;
+      codex) home=$xhome; prompt=AGENTS.md; prefix='~/.codex' ;;
+      antigravity) home=$ahome; prompt=GEMINI.md; prefix='~/.gemini/config' ;;
+    esac
+    expected=()
+    for guide in "${prompt_guides[@]}"; do
+      rel=docs/yumi/$guide.md
+      if [[ $guide = persona && ! -f $fresh/$platform/$rel ]]; then
+        if ! managed_file_path "$home/$rel" || [[ -e $home/$rel ]]; then fail "disabled reference still installed: $home/$rel"; fi
+      else
+        expected+=("$guide.md")
+        check_installed "$fresh/$platform/$rel" "$home/$rel" "$platform $rel"
+      fi
+    done
+    if managed_file_path "$home/$prompt" && [[ -f $home/$prompt ]]; then
+      if python3 -I -c '
+from pathlib import Path
+import re, sys
+root, prefix, *guides = sys.argv[1:]
+parts = Path(root).read_text().split("## Reference Guides\n")
+if len(parts) != 2:
+    sys.exit(1)
+links = re.findall(r"\[([^\]]+)\]\(([^)]+)\)", parts[1])
+expected = [(g, f"{prefix}/docs/yumi/{g}") for g in guides]
+sys.exit(sorted(links) != sorted(expected))
+' "$home/$prompt" "$prefix" "${expected[@]}"; then ok "$platform Reference Guides links match enabled guides"
+      else fail "$platform Reference Guides links differ from enabled guides"; fi
+    fi
+  done
+  for name in "${retired_rules[@]}"; do
+    old=$ahome/rules/$name
+    if ! managed_file_path "$old" || [[ -e $old ]]; then fail "retired rule still installed: $old"; fi
   done
   for f in "$fresh"/antigravity/agents/*.md; do
     [ -f "$f" ] && check_installed "$f" "$ahome/agents/$(basename "$f")" "antigravity agent $(basename "$f")"
@@ -81,7 +114,7 @@ if [ -d "$fresh" ]; then
   bot_enabled=$(orca_bot_enabled "$(local_values)")
   if [ "$bot_enabled" = true ]; then
     soul=$(orca_yumi_soul)
-    if ! orca_persona_block "$soul" > "$scratch/persona"; then fail "installed: invalid or missing Orca persona block ($soul)"
+    if ! managed_file_path "$soul" || ! orca_persona_block "$soul" > "$scratch/persona"; then fail "installed: invalid or missing Orca persona block ($soul)"
     else check_installed "$fresh/orca/yumi-persona.md" "$scratch/persona" "Orca persona block"; fi
   fi
 
@@ -99,15 +132,15 @@ PY
 )
   doc_budget=${doc_budget:-32768}
   for f in "$fresh/codex/AGENTS.md" "$xhome/AGENTS.md"; do
-    [ -f "$f" ] || continue
+    managed_file_path "$f" && [ -f "$f" ] || continue
     size=$(wc -c < "$f")
     if [ "$size" -ge "$doc_budget" ]; then warn "size: $f is $size bytes, at or above project_doc_max_bytes ($doc_budget); raise it in config.toml so project AGENTS.md files still fit"
     else ok "size: $(basename "$(dirname "$f")")/AGENTS.md is $size bytes (project_doc_max_bytes $doc_budget)"; fi
   done
 
   # Antigravity truncates any single rule file over 24,000 bytes.
-  for f in "$fresh/antigravity/GEMINI.md" "$fresh"/antigravity/rules/*.md "$ahome/GEMINI.md" "$ahome"/rules/yumi-*.md; do
-    [ -f "$f" ] || continue
+  for f in "$fresh/antigravity/GEMINI.md" "$ahome/GEMINI.md"; do
+    managed_file_path "$f" && [ -f "$f" ] || continue
     size=$(wc -c < "$f")
     if [ "$size" -gt 24000 ]; then fail "size: $f is $size bytes; Antigravity truncates rule files at 24000"
     else ok "size: antigravity $(basename "$f") is $size bytes (limit 24000)"; fi

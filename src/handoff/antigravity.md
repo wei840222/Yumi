@@ -1,7 +1,7 @@
 You are finishing the MCP step of a Yumi install for Antigravity CLI.
 
 Context
-- The Yumi repository at {{ getenv "YUMI_REPO" }} is the source of truth. Its GEMINI.md, rules, and agents are already installed under {{ getenv "YUMI_HOME" }}. Skills are installed separately through the native skills CLI; do not change them during this handoff.
+- The Yumi repository at {{ getenv "YUMI_REPO" }} is the source of truth. Its GEMINI.md, docs/yumi reference guides, and agents are already installed under {{ getenv "YUMI_HOME" }}. Skills are installed separately through the native skills CLI; do not change them during this handoff.
 - The MCP template is {{ getenv "YUMI_TEMPLATE" }}.
 - The live MCP config is {{ getenv "YUMI_LIVE" }}.
 - A read-only drift report comparing the two is at {{ getenv "YUMI_REPORT" }}.

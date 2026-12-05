@@ -27,6 +27,9 @@ snapshot() {
     else printf 'file %s %s\n' "$f" "$(sha256sum < "$f")"; fi
   done)
 }
+mkdir -p "$sent/claude/docs/yumi" "$sent/gemini/config/rules"
+echo "ORIGINAL GUIDE" > "$sent/claude/docs/yumi/persona.md"
+echo "ORIGINAL RULE" > "$sent/gemini/config/rules/yumi-delegation.md"
 before=$(snapshot)
 
 status=0
